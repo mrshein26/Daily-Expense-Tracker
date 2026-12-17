@@ -66,7 +66,7 @@
       .print-table th, .print-table td { border: 1px solid #94a3b8; padding: 4px 6px; vertical-align: top; }
       .print-table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .print-total-row td { background-color: #e2e8f0 !important; font-weight: bold !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      #sec-m-chart, #sec-m-cards, #sec-m-cat { page-break-inside: avoid !important; break-inside: avoid !important; }
+      #sec-m-chart, #sec-m-cards, #sec-m-cat, #sec-y-chart, #sec-y-cards { page-break-inside: avoid !important; break-inside: avoid !important; }
       
       /* Monthly Doughnut Chart */
       #monthlyChart { max-height: 220px !important; max-width: 260px !important; margin: 0 auto !important; }
@@ -242,7 +242,7 @@
           </div>
         </div>
 
-        <!-- Collapsible: Print / PDF Options -->
+        <!-- Collapsible: Monthly Print / PDF Options -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden no-print">
           <button type="button" onclick="toggleSection('secBodyPrint', 'arrowPrint')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left">
             <div>
@@ -334,13 +334,31 @@
               <option value="ALL">All Users</option>
             </select>
             <input id="yearPicker" type="number" onchange="renderYearly()" class="w-16 text-xs border rounded-lg px-2 py-1" />
-            <button onclick="window.print()" class="text-xs px-2 py-1.5 bg-slate-800 text-white rounded-lg">PDF</button>
+            <button onclick="printYearlySections()" class="text-xs px-2 py-1.5 bg-slate-800 text-white rounded-lg">PDF/Print</button>
             <button onclick="exportYearlyExcel()" class="text-xs px-2 py-1.5 bg-emerald-600 text-white rounded-lg">Excel</button>
           </div>
         </div>
 
+        <!-- Collapsible: Yearly Print / PDF Options -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden no-print">
+          <button type="button" onclick="toggleSection('secBodyYPrint', 'arrowYPrint')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left">
+            <div>
+              <div class="text-xs font-bold text-slate-700">🖨 Print / PDF Options</div>
+              <div class="text-[10px] text-slate-400">Expand to select print areas</div>
+            </div>
+            <span id="arrowYPrint" class="text-[10px] text-slate-500">▶</span>
+          </button>
+          <div id="secBodyYPrint" class="hidden px-3.5 pb-3 pt-1 border-t border-slate-200/70">
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintYChart" checked /> Yearly Chart</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintYCards" checked /> Summary Cards</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintYTable" checked /> Monthly Summary Table</label>
+            </div>
+          </div>
+        </div>
+
         <!-- Collapsible: Yearly Chart -->
-        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+        <div id="sec-y-chart" class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
           <button type="button" onclick="toggleSection('secBodyYChart', 'arrowYChart')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
             <span class="text-xs font-bold text-slate-800">📈 Yearly Chart</span>
             <span id="arrowYChart" class="text-[10px] text-slate-500">▼</span>
@@ -350,10 +368,13 @@
           </div>
         </div>
 
-        <div id="yearlyStats" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+        <!-- Summary Cards -->
+        <div id="sec-y-cards">
+          <div id="yearlyStats" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+        </div>
 
         <!-- Collapsible: Month-by-Month Statement Table -->
-        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+        <div id="sec-y-table" class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
           <button type="button" onclick="toggleSection('secBodyYTable', 'arrowYTable')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
             <span class="text-xs font-bold text-slate-800">📅 Monthly Summary Table</span>
             <span id="arrowYTable" class="text-[10px] text-slate-500">▼</span>
@@ -1064,6 +1085,19 @@
         'chkPrintCards': 'sec-m-cards',
         'chkPrintCat': 'sec-m-cat',
         'chkPrintTable': 'sec-m-table'
+      };
+      Object.entries(map).forEach(([chkId, secId]) => {
+        const checked = document.getElementById(chkId).checked;
+        document.getElementById(secId).classList.toggle('print-hide', !checked);
+      });
+      window.print();
+    }
+
+    function printYearlySections() {
+      const map = {
+        'chkPrintYChart': 'sec-y-chart',
+        'chkPrintYCards': 'sec-y-cards',
+        'chkPrintYTable': 'sec-y-table'
       };
       Object.entries(map).forEach(([chkId, secId]) => {
         const checked = document.getElementById(chkId).checked;
