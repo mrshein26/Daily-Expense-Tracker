@@ -366,6 +366,54 @@
     const monthsName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const baseUsers = ['sheinmon777', 'suthaeaye777', 'chuetsthar'];
 
+    // Built-in fallback keywords for instant auto-categorization
+    const defaultKeywordRules = [
+      { keyword: 'meter', category: 'Bills & Utilities' },
+      { keyword: 'မီတာ', category: 'Bills & Utilities' },
+      { keyword: 'internet', category: 'Bills & Utilities' },
+      { keyword: 'wifi', category: 'Bills & Utilities' },
+      { keyword: 'bill', category: 'Bills & Utilities' },
+      { keyword: 'electric', category: 'Bills & Utilities' },
+      { keyword: 'water', category: 'Bills & Utilities' },
+      { keyword: 'ရေဖိုး', category: 'Bills & Utilities' },
+      { keyword: 'rent', category: 'Bills & Utilities' },
+      { keyword: 'အိမ်လခ', category: 'Bills & Utilities' },
+      { keyword: 'ph', category: 'Bills & Utilities' },
+      { keyword: 'phone', category: 'Bills & Utilities' },
+      { keyword: 'ဖုန်း', category: 'Bills & Utilities' },
+      { keyword: 'breakfast', category: 'Food & Dining' },
+      { keyword: 'break fast', category: 'Food & Dining' },
+      { keyword: 'lunch', category: 'Food & Dining' },
+      { keyword: 'dinner', category: 'Food & Dining' },
+      { keyword: 'food', category: 'Food & Dining' },
+      { keyword: 'coffee', category: 'Food & Dining' },
+      { keyword: 'ကော်ဖီ', category: 'Food & Dining' },
+      { keyword: 'tea', category: 'Food & Dining' },
+      { keyword: 'လက်ဖက်ရည်', category: 'Food & Dining' },
+      { keyword: 'မုန့်', category: 'Food & Dining' },
+      { keyword: 'ထမင်း', category: 'Food & Dining' },
+      { keyword: 'grab', category: 'Transport' },
+      { keyword: 'taxi', category: 'Transport' },
+      { keyword: 'bus', category: 'Transport' },
+      { keyword: 'fuel', category: 'Transport' },
+      { keyword: 'petrol', category: 'Transport' },
+      { keyword: 'ဆီ', category: 'Transport' },
+      { keyword: 'car', category: 'Transport' },
+      { keyword: 'ကား', category: 'Transport' },
+      { keyword: 'shop', category: 'Shopping' },
+      { keyword: 'buy', category: 'Shopping' },
+      { keyword: 'market', category: 'Shopping' },
+      { keyword: 'ဈေး', category: 'Shopping' },
+      { keyword: 'medicine', category: 'Health' },
+      { keyword: 'clinic', category: 'Health' },
+      { keyword: 'hospital', category: 'Health' },
+      { keyword: 'ဆေး', category: 'Health' },
+      { keyword: 'salary', category: 'Salary' },
+      { keyword: 'လစာ', category: 'Salary' },
+      { keyword: 'bonus', category: 'Other Income' },
+      { keyword: 'income', category: 'Other Income' }
+    ];
+
     function getUserDisplayName(u) {
       if (!u) return '';
       const low = String(u).toLowerCase();
@@ -583,7 +631,10 @@
 
     function autoCatFromNote() {
       const note = document.getElementById('txNote').value.toLowerCase();
-      for (const r of rules) {
+      if (!note) return;
+      // Check custom Supabase rules first, then built-in fallback rules
+      const combinedRules = [...rules, ...defaultKeywordRules];
+      for (const r of combinedRules) {
         if (note.includes(r.keyword.toLowerCase())) {
           document.getElementById('txCat').value = r.category;
           if (r.category === 'Salary' || r.category === 'Other Income') setType('income');
@@ -692,6 +743,10 @@
       return expenses.filter(x => x.tx_date.startsWith(m) && (u === 'ALL' || x.entered_by === u));
     }
 
+    function sortAscByDate(arr) {
+      return [...arr].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    }
+
     function renderHome() {
       const q = document.getElementById('searchBox').value.toLowerCase();
       const data = getFilteredMonthData();
@@ -707,7 +762,6 @@
         return;
       }
 
-      // Group by date for collapsible accordion
       const groups = {};
       filtered.forEach(x => {
         if (!groups[x.tx_date]) groups[x.tx_date] = [];
@@ -715,7 +769,6 @@
       });
       const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
 
-      // Default open first (most recent) date group if nothing toggled yet
       if (Object.keys(openDates).length === 0 && sortedDates.length > 0) {
         openDates[sortedDates[0]] = true;
       }
@@ -768,7 +821,7 @@
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
       document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
-      const allData = [...getFilteredMonthData()].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || a.created_at.localeCompare(b.created_at));
+      const allData = sortAscByDate(getFilteredMonthData());
       const inc = allData.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = allData.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
       document.getElementById('mInc').textContent = inc.toLocaleString();
@@ -872,7 +925,7 @@
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
       const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
-      const data = [...getFilteredMonthData()].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || a.created_at.localeCompare(b.created_at));
+      const data = sortAscByDate(getFilteredMonthData());
       const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
       const map = {};
@@ -921,7 +974,7 @@
       const u = document.getElementById('userFilter').value;
       const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
       const incM = Array(12).fill(0), expM = Array(12).fill(0);
-      const yrData = expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u));
+      const yrData = sortAscByDate(expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)));
       yrData.forEach(x => {
         const idx = Number(x.tx_date.slice(5, 7)) - 1;
         if (x.type === 'income') incM[idx] += Number(x.amount);
