@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Family Expenses" />
+  <title>Family Daily Expenses</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+    body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-20">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-lg p-6 border border-slate-100">
+      <div class="flex justify-end mb-2">
+        <button onclick="toggleLang()" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnLogin">MM | EN</button>
+      </div>
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3 shadow">💰</div>
+        <h1 class="text-xl font-bold text-slate-900" data-i18n="appTitle">မိသားစု ဝင်ငွေ/ထွက်ငွေ</h1>
+        <p class="text-xs text-slate-500 mt-1" data-i18n="loginSub">User ID နှင့် Password ဖြင့် ဝင်ရောက်ပါ</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="userId">User ID</label>
+          <input id="loginUser" type="text" required placeholder="shein / user01" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="password">Password</label>
+          <input id="loginPass" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+        </div>
+        <p id="loginError" class="text-xs text-rose-500 hidden"></p>
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow transition" data-i18n="loginBtn">Login ဝင်မည်</button>
+      </form>
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+        <button onclick="openConfigModal()" class="text-xs text-slate-500 underline">⚙️ Supabase Config</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="hidden max-w-md mx-auto min-h-screen">
+    <!-- Top Header -->
+    <header class="bg-white sticky top-0 z-20 px-4 py-3 border-b border-slate-100 flex items-center justify-between no-print">
+      <div>
+        <h2 class="font-bold text-slate-900 text-base" data-i18n="appTitle">မိသားစု ဝင်ငွေ/ထွက်ငွေ</h2>
+        <p class="text-[11px] text-slate-500">👤 <span id="currentUserLabel"></span></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLang()" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnApp">MM</button>
+        <button onclick="logout()" class="text-xs text-rose-600 font-medium px-2 py-1" data-i18n="logout">ထွက်မည်</button>
+      </div>
+    </header>
+
+    <!-- TAB: HOME -->
+    <main id="tab-home" class="p-4 space-y-4">
+      <div class="bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-3xl p-5 shadow-md">
+        <div class="flex justify-between items-center mb-1">
+          <span class="text-xs opacity-80" data-i18n="netBalance">လက်ကျန်ငွေ (Net Balance)</span>
+          <input id="homeMonth" type="month" onchange="renderAll()" class="text-xs bg-white/20 text-white rounded-lg px-2 py-1 outline-none" />
+        </div>
+        <div class="text-2xl font-bold mb-4"><span id="netBal">0</span> <span class="text-xs font-normal opacity-80">MMK</span></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white/15 rounded-2xl p-3">
+            <div class="text-[11px] opacity-80" data-i18n="income">ဝင်ငွေ ↑</div>
+            <div class="font-semibold text-sm text-emerald-200" id="totalInc">0</div>
+          </div>
+          <div class="bg-white/15 rounded-2xl p-3">
+            <div class="text-[11px] opacity-80" data-i18n="expense">ထွက်ငွေ ↓</div>
+            <div class="font-semibold text-sm text-rose-200" id="totalExp">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 no-print">
+        <input id="searchBox" oninput="renderHome()" type="text" placeholder="Search..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />
+        <select id="userFilter" onchange="renderAll()" class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none">
+          <option value="ALL">All Users</option>
+        </select>
+      </div>
+
+      <div id="txList" class="space-y-2"></div>
+    </main>
+
+    <!-- TAB: ADD -->
+    <main id="tab-add" class="p-4 hidden">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+        <h3 class="font-bold text-slate-900" data-i18n="addEntry">စာရင်းအသစ် သွင်းမည်</h3>
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+          <button type="button" onclick="setType('expense')" id="btnTypeExp" class="py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white" data-i18n="expense">ထွက်ငွေ</button>
+          <button type="button" onclick="setType('income')" id="btnTypeInc" class="py-2 rounded-lg text-xs font-semibold text-slate-600" data-i18n="income">ဝင်ငွေ</button>
+        </div>
+
+        <!-- Smart Parser -->
+        <div class="bg-indigo-50 p-3 rounded-2xl space-y-2">
+          <label class="text-[11px] font-semibold text-indigo-700" data-i18n="quickParseLabel">⚡ Smart Quick Text</label>
+          <div class="flex gap-2">
+            <input id="quickText" type="text" placeholder="ကော်ဖီ 3500 kpay" class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 text-xs outline-none bg-white" />
+            <button type="button" onclick="parseQuickText()" class="px-3 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl">Parse</button>
+          </div>
+        </div>
+
+        <form onsubmit="saveTx(event)" class="space-y-3">
+          <input type="hidden" id="txType" value="expense" />
+          <div>
+            <label class="text-xs text-slate-600" data-i18n="amount">ငွေပမာဏ (MMK)</label>
+            <input id="txAmount" type="number" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600" data-i18n="note">အကြောင်းအရာ / Note</label>
+            <input id="txNote" oninput="autoCatFromNote()" type="text" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-600" data-i18n="category">အမျိုးအစား</label>
+              <select id="txCat" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white">
+                <option>Food & Dining</option>
+                <option>Transport</option>
+                <option>Bills & Utilities</option>
+                <option>Shopping</option>
+                <option>Health</option>
+                <option>Salary</option>
+                <option>Other Income</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-600" data-i18n="payment">ပေးချေမှု</label>
+              <select id="txPay" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white">
+                <option>Cash</option>
+                <option>KBZPay</option>
+                <option>AYA Pay</option>
+                <option>CB Pay</option>
+                <option>uabpay</option>
+                <option>WavePay</option>
+                <option>Banking</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-600" data-i18n="date">ရက်စွဲ</label>
+            <input id="txDate" type="date" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow" data-i18n="saveBtn">Save သိမ်းမည်</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- TAB: MONTHLY -->
+    <main id="tab-monthly" class="p-4 hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-slate-900" data-i18n="monthlyTitle">လချုပ်စာရင်း</h3>
+          <div class="flex gap-2 no-print">
+            <button onclick="window.print()" class="text-xs px-3 py-1.5 bg-slate-800 text-white rounded-lg">PDF/Print</button>
+            <button onclick="exportCSV()" class="text-xs px-3 py-1.5 bg-emerald-600 text-white rounded-lg">CSV</button>
+          </div>
+        </div>
+        <canvas id="monthlyChart" class="max-h-56"></canvas>
+        <div id="monthlyBreakdown" class="mt-4 space-y-2 text-xs"></div>
+      </div>
+    </main>
+
+    <!-- TAB: YEARLY -->
+    <main id="tab-yearly" class="p-4 hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">နှစ်ချုပ်စာရင်း</h3>
+          <input id="yearPicker" type="number" onchange="renderYearly()" class="w-20 text-xs border rounded-lg px-2 py-1" />
+        </div>
+        <canvas id="yearlyChart" class="max-h-56"></canvas>
+        <div id="yearlyStats" class="mt-4 grid grid-cols-2 gap-2 text-xs"></div>
+      </div>
+    </main>
+
+    <!-- TAB: SETTINGS / RULES -->
+    <main id="tab-settings" class="p-4 hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <h3 class="font-bold text-slate-900 text-sm" data-i18n="rulesTitle">အလိုလို အမျိုးအစားခွဲ Rules</h3>
+        <form onsubmit="addRule(event)" class="flex gap-2">
+          <input id="ruleKey" type="text" placeholder="Keyword" required class="flex-1 px-3 py-2 border rounded-xl text-xs" />
+          <select id="ruleCat" class="px-2 py-2 border rounded-xl text-xs bg-white">
+            <option>Food & Dining</option>
+            <option>Transport</option>
+            <option>Bills & Utilities</option>
+            <option>Shopping</option>
+            <option>Health</option>
+            <option>Salary</option>
+            <option>Other</option>
+          </select>
+          <button class="px-3 py-2 bg-indigo-600 text-white text-xs rounded-xl">+</button>
+        </form>
+        <div id="rulesList" class="space-y-1 text-xs max-h-60 overflow-y-auto"></div>
+      </div>
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+        <button onclick="openConfigModal()" class="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-xl text-xs">⚙️ Supabase URL & Key ပြင်မည်</button>
+      </div>
+    </main>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 flex justify-around py-2 z-30 no-print">
+      <button onclick="switchTab('home')" class="flex flex-col items-center text-[10px] text-indigo-600" id="nav-home"><span>🏠</span><span data-i18n="navHome">ပင်မ</span></button>
+      <button onclick="switchTab('monthly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-monthly"><span>📊</span><span data-i18n="navMonthly">လချုပ်</span></button>
+      <button onclick="switchTab('add')" class="-mt-5 w-12 h-12 rounded-full bg-indigo-600 text-white text-2xl shadow-lg flex items-center justify-center">+</button>
+      <button onclick="switchTab('yearly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-yearly"><span>📅</span><span data-i18n="navYearly">နှစ်ချုပ်</span></button>
+      <button onclick="switchTab('settings')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-settings"><span>⚙️</span><span data-i18n="navSettings">ဆက်တင်</span></button>
+    </nav>
+  </div>
+
+  <!-- SUPABASE CONFIG MODAL -->
+  <div id="configModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <h3 class="font-bold text-slate-900">Supabase Configuration</h3>
+      <input id="cfgUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 border rounded-xl text-xs" />
+      <input id="cfgKey" type="text" placeholder="anon public key" class="w-full px-3 py-2 border rounded-xl text-xs" />
+      <div class="flex gap-2">
+        <button onclick="saveConfig()" class="flex-1 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold">Save</button>
+        <button onclick="closeConfigModal()" class="flex-1 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // မိမိ Supabase URL / Key ကို ဒီမှာ တိုက်ရိုက်ထည့်ထားနိုင်ပါတယ်
+    let SUPABASE_URL = localStorage.getItem('sb_url') || '';
+    let SUPABASE_KEY = localStorage.getItem('sb_key') || '';
+    let sb = (SUPABASE_URL && SUPABASE_KEY) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+    let currentUser = null;
+    let lang = localStorage.getItem('app_lang') || 'mm';
+    let expenses = [];
+    let rules = [];
+    let mChart = null, yChart = null;
+
+    const dict = {
+      mm: {
+        appTitle: 'မိသားစု ဝင်ငွေ/ထွက်ငွေ', loginSub: 'User ID နှင့် Password ဖြင့် ဝင်ရောက်ပါ',
+        userId: 'User ID', password: 'Password', loginBtn: 'Login ဝင်မည်', logout: 'ထွက်မည်',
+        netBalance: 'လက်ကျန်ငွေ (Net Balance)', income: 'ဝင်ငွေ ↑', expense: 'ထွက်ငွေ ↓',
+        addEntry: 'စာရင်းအသစ် သွင်းမည်', quickParseLabel: '⚡ Smart Quick Text (ဥပမာ: ကော်ဖီ 3500 kpay)',
+        amount: 'ငွေပမာဏ (MMK)', note: 'အကြောင်းအရာ / Note', category: 'အမျိုးအစား',
+        payment: 'ပေးချေမှု', date: 'ရက်စွဲ', saveBtn: 'Save သိမ်းမည်',
+        monthlyTitle: 'လချုပ်စာရင်း', yearlyTitle: 'နှစ်ချုပ်စာရင်း', rulesTitle: 'အလိုလို အမျိုးအစားခွဲ Rules',
+        navHome: 'ပင်မ', navMonthly: 'လချုပ်', navYearly: 'နှစ်ချုပ်', navSettings: 'ဆက်တင်'
+      },
+      en: {
+        appTitle: 'Family Expense Tracker', loginSub: 'Sign in with User ID and Password',
+        userId: 'User ID', password: 'Password', loginBtn: 'Sign In', logout: 'Logout',
+        netBalance: 'Net Balance', income: 'Income ↑', expense: 'Expense ↓',
+        addEntry: 'New Transaction', quickParseLabel: '⚡ Smart Quick Text (e.g. coffee 3500 kpay)',
+        amount: 'Amount (MMK)', note: 'Note', category: 'Category',
+        payment: 'Payment Method', date: 'Date', saveBtn: 'Save Entry',
+        monthlyTitle: 'Monthly Statement', yearlyTitle: 'Yearly Summary', rulesTitle: 'Auto-Categorize Rules',
+        navHome: 'Home', navMonthly: 'Monthly', navYearly: 'Yearly', navSettings: 'Settings'
+      }
+    };
+
+    function applyLang() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[lang][k]) el.textContent = dict[lang][k];
+      });
+      document.getElementById('langBtnLogin').textContent = lang === 'mm' ? 'MM | EN' : 'EN | MM';
+      document.getElementById('langBtnApp').textContent = lang.toUpperCase();
+    }
+    function toggleLang() {
+      lang = lang === 'mm' ? 'en' : 'mm';
+      localStorage.setItem('app_lang', lang);
+      applyLang();
+    }
+
+    function openConfigModal() {
+      document.getElementById('cfgUrl').value = SUPABASE_URL;
+      document.getElementById('cfgKey').value = SUPABASE_KEY;
+      document.getElementById('configModal').classList.replace('hidden', 'flex');
+    }
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.replace('flex', 'hidden');
+    }
+    function saveConfig() {
+      SUPABASE_URL = document.getElementById('cfgUrl').value.trim();
+      SUPABASE_KEY = document.getElementById('cfgKey').value.trim();
+      localStorage.setItem('sb_url', SUPABASE_URL);
+      localStorage.setItem('sb_key', SUPABASE_KEY);
+      if (SUPABASE_URL && SUPABASE_KEY) sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      closeConfigModal();
+      alert('Saved! Now you can log in.');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (!sb) return openConfigModal();
+      const uid = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      const email = uid.includes('@') ? uid : `${uid}@family.local`;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        const errEl = document.getElementById('loginError');
+        errEl.textContent = error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      currentUser = uid.split('@')[0];
+      showApp();
+    }
+
+    async function logout() {
+      if (sb) await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function showApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('currentUserLabel').textContent = currentUser;
+      const now = new Date();
+      document.getElementById('homeMonth').value = now.toISOString().slice(0, 7);
+      document.getElementById('txDate').value = now.toISOString().slice(0, 10);
+      document.getElementById('yearPicker').value = now.getFullYear();
+      await loadData();
+    }
+
+    async function loadData() {
+      if (!sb) return;
+      const [expRes, ruleRes] = await Promise.all([
+        sb.from('expenses').select('*').order('tx_date', { ascending: false }).order('created_at', { ascending: false }),
+        sb.from('category_rules').select('*').order('keyword')
+      ]);
+      expenses = expRes.data || [];
+      rules = ruleRes.data || [];
+      updateUsersDropdown();
+      renderAll();
+    }
+
+    function updateUsersDropdown() {
+      const sel = document.getElementById('userFilter');
+      const users = [...new Set(expenses.map(x => x.entered_by))];
+      sel.innerHTML = `<option value="ALL">All Users</option>` + users.map(u => `<option value="${u}">${u}</option>`).join('');
+    }
+
+    function setType(t) {
+      document.getElementById('txType').value = t;
+      document.getElementById('btnTypeExp').className = t === 'expense' ? 'py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+      document.getElementById('btnTypeInc').className = t === 'income' ? 'py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+    }
+
+    function autoCatFromNote() {
+      const note = document.getElementById('txNote').value.toLowerCase();
+      for (const r of rules) {
+        if (note.includes(r.keyword.toLowerCase())) {
+          document.getElementById('txCat').value = r.category;
+          if (r.category === 'Salary') setType('income');
+          break;
+        }
+      }
+    }
+
+    function parseQuickText() {
+      const txt = document.getElementById('quickText').value.trim();
+      const num = txt.match(/\d+/);
+      if (num) document.getElementById('txAmount').value = num[0];
+      const low = txt.toLowerCase();
+      if (low.includes('kpay') || low.includes('kbz')) document.getElementById('txPay').value = 'KBZPay';
+      else if (low.includes('aya')) document.getElementById('txPay').value = 'AYA Pay';
+      else if (low.includes('cb')) document.getElementById('txPay').value = 'CB Pay';
+      else if (low.includes('uab')) document.getElementById('txPay').value = 'uabpay';
+      else if (low.includes('wave')) document.getElementById('txPay').value = 'WavePay';
+      else if (low.includes('bank')) document.getElementById('txPay').value = 'Banking';
+      document.getElementById('txNote').value = txt.replace(/\d+/g, '').replace(/(kpay|kbz|aya|ayapay|cb|cbpay|uab|uabpay|wave|bank)/gi, '').trim() || txt;
+      autoCatFromNote();
+    }
+
+    async function saveTx(e) {
+      e.preventDefault();
+      const row = {
+        tx_date: document.getElementById('txDate').value,
+        type: document.getElementById('txType').value,
+        amount: Number(document.getElementById('txAmount').value),
+        note: document.getElementById('txNote').value.trim(),
+        category: document.getElementById('txCat').value,
+        payment_method: document.getElementById('txPay').value,
+        entered_by: currentUser
+      };
+      const { error } = await sb.from('expenses').insert([row]);
+      if (error) return alert(error.message);
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      document.getElementById('quickText').value = '';
+      await loadData();
+      switchTab('home');
+    }
+
+    async function deleteTx(id) {
+      if (!confirm('Delete this entry?')) return;
+      await sb.from('expenses').delete().eq('id', id);
+      await loadData();
+    }
+
+    async function addRule(e) {
+      e.preventDefault();
+      const keyword = document.getElementById('ruleKey').value.trim();
+      const category = document.getElementById('ruleCat').value;
+      const { error } = await sb.from('category_rules').insert([{ keyword, category }]);
+      if (error) return alert(error.message);
+      document.getElementById('ruleKey').value = '';
+      await loadData();
+    }
+
+    async function deleteRule(id) {
+      await sb.from('category_rules').delete().eq('id', id);
+      await loadData();
+    }
+
+    function getFilteredMonthData() {
+      const m = document.getElementById('homeMonth').value;
+      const u = document.getElementById('userFilter').value;
+      return expenses.filter(x => x.tx_date.startsWith(m) && (u === 'ALL' || x.entered_by === u));
+    }
+
+    function renderHome() {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      const data = getFilteredMonthData();
+      const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+      const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+      document.getElementById('totalInc').textContent = inc.toLocaleString();
+      document.getElementById('totalExp').textContent = exp.toLocaleString();
+      document.getElementById('netBal').textContent = (inc - exp).toLocaleString();
+
+      const filtered = data.filter(x => x.note.toLowerCase().includes(q) || x.category.toLowerCase().includes(q));
+      document.getElementById('txList').innerHTML = filtered.map(x => `
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 flex justify-between items-center shadow-sm">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">${x.note} <span class="text-[10px] font-normal px-1.5 py-0.5 bg-slate-100 rounded-md">${x.category}</span></div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${x.payment_method} • ${x.entered_by} • ${x.tx_date}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-bold ${x.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${x.type === 'income' ? '+' : '-'}${Number(x.amount).toLocaleString()}</div>
+            <button onclick="deleteTx('${x.id}')" class="text-[10px] text-slate-400 hover:text-rose-500 no-print">Delete</button>
+          </div>
+        </div>
+      `).join('') || `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
+    }
+
+    function renderMonthly() {
+      const data = getFilteredMonthData().filter(x => x.type === 'expense');
+      const map = {};
+      data.forEach(x => map[x.category] = (map[x.category] || 0) + Number(x.amount));
+      const labels = Object.keys(map), values = Object.values(map);
+      if (mChart) mChart.destroy();
+      mChart = new Chart(document.getElementById('monthlyChart'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: values, backgroundColor: ['#6366f1','#f43f5e','#10b981','#f59e0b','#06b6d4','#8b5cf6'] }] }
+      });
+      document.getElementById('monthlyBreakdown').innerHTML = labels.map((l, i) =>
+        `<div class="flex justify-between p-2 bg-slate-50 rounded-lg"><span>${l}</span><span class="font-semibold">${values[i].toLocaleString()} MMK</span></div>`
+      ).join('');
+    }
+
+    function renderYearly() {
+      const yr = String(document.getElementById('yearPicker').value);
+      const u = document.getElementById('userFilter').value;
+      const incM = Array(12).fill(0), expM = Array(12).fill(0);
+      expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)).forEach(x => {
+        const idx = Number(x.tx_date.slice(5, 7)) - 1;
+        if (x.type === 'income') incM[idx] += Number(x.amount);
+        else expM[idx] += Number(x.amount);
+      });
+      if (yChart) yChart.destroy();
+      yChart = new Chart(document.getElementById('yearlyChart'), {
+        type: 'bar',
+        data: {
+          labels: ['J','F','M','A','M','J','J','A','S','O','N','D'],
+          datasets: [
+            { label: 'Income', data: incM, backgroundColor: '#10b981' },
+            { label: 'Expense', data: expM, backgroundColor: '#f43f5e' }
+          ]
+        }
+      });
+      const tInc = incM.reduce((a,b)=>a+b,0), tExp = expM.reduce((a,b)=>a+b,0);
+      document.getElementById('yearlyStats').innerHTML = `
+        <div class="p-3 bg-emerald-50 rounded-xl"><div class="text-slate-500">Total Income</div><div class="font-bold text-emerald-700">${tInc.toLocaleString()}</div></div>
+        <div class="p-3 bg-rose-50 rounded-xl"><div class="text-slate-500">Total Expense</div><div class="font-bold text-rose-700">${tExp.toLocaleString()}</div></div>
+      `;
+    }
+
+    function renderRules() {
+      document.getElementById('rulesList').innerHTML = rules.map(r => `
+        <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg">
+          <span><b>${r.keyword}</b> → ${r.category}</span>
+          <button onclick="deleteRule('${r.id}')" class="text-rose-500">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() { renderHome(); renderMonthly(); renderYearly(); renderRules(); }
+
+    function exportCSV() {
+      const rows = [['Date','Type','Category','Amount','Payment','Entered By','Note']];
+      getFilteredMonthData().forEach(x => rows.push([x.tx_date, x.type, x.category, x.amount, x.payment_method, x.entered_by, `"${x.note}"`]));
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `statement_${document.getElementById('homeMonth').value}.csv`;
+      a.click();
+    }
+
+    function switchTab(t) {
+      ['home','add','monthly','yearly','settings'].forEach(k => {
+        document.getElementById('tab-'+k).classList.toggle('hidden', k !== t);
+        const nav = document.getElementById('nav-'+k);
+        if (nav) nav.className = `flex flex-col items-center text-[10px] ${k === t ? 'text-indigo-600 font-bold' : 'text-slate-500'}`;
+      });
+      if (t === 'monthly') renderMonthly();
+      if (t === 'yearly') renderYearly();
+    }
+
+    applyLang();
+  </script>
+</body>
+</html>
