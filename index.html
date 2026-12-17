@@ -58,6 +58,7 @@
       .print-table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .print-total-row td { background-color: #e2e8f0 !important; font-weight: bold !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       canvas { max-height: 180px !important; }
+      .print-hide { display: none !important; }
     }
     body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
   </style>
@@ -128,11 +129,19 @@
         </div>
       </div>
 
-      <div class="flex gap-2 no-print">
-        <input id="searchBox" oninput="renderHome()" type="text" placeholder="Search..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />
-        <select id="userFilter" onchange="syncUserFilter(this.value)" class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none">
-          <option value="ALL">All Users</option>
-        </select>
+      <!-- Search + Type Filter (All/Income/Expense) + User Filter -->
+      <div class="space-y-2 no-print">
+        <div class="flex gap-2">
+          <input id="searchBox" oninput="renderHome()" type="text" placeholder="Search note / category..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />
+          <select id="userFilter" onchange="syncUserFilter(this.value)" class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none">
+            <option value="ALL">All Users</option>
+          </select>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="setTypeFilter('ALL')" id="tf-ALL" class="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">All</button>
+          <button onclick="setTypeFilter('income')" id="tf-income" class="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-emerald-600">Income ↑</button>
+          <button onclick="setTypeFilter('expense')" id="tf-expense" class="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-rose-600">Expense ↓</button>
+        </div>
       </div>
 
       <div id="txList" class="space-y-2.5"></div>
@@ -217,28 +226,41 @@
             </select>
           </div>
           <div class="flex gap-1.5 no-print shrink-0">
-            <button onclick="window.print()" class="text-xs px-2.5 py-1.5 bg-slate-800 text-white rounded-lg">PDF/Print</button>
+            <button onclick="printSelectedSections()" class="text-xs px-2.5 py-1.5 bg-slate-800 text-white rounded-lg">PDF/Print</button>
             <button onclick="exportMonthlyExcel()" class="text-xs px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg">Excel</button>
           </div>
         </div>
 
-        <canvas id="monthlyChart" class="max-h-52"></canvas>
+        <!-- Selective Print Checkboxes -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 no-print">
+          <div class="text-[10px] font-bold text-slate-500 mb-1.5">🖨 Print / PDF တွင် ပါဝင်မည့် အပိုင်းများ ရွေးပါ:</div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintChart" checked /> Chart</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCards" checked /> Summary Cards</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCat" checked /> Category Summary</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintTable" checked /> Detailed Table</label>
+          </div>
+        </div>
+
+        <div id="sec-m-chart">
+          <canvas id="monthlyChart" class="max-h-52"></canvas>
+        </div>
 
         <!-- Summary Cards -->
-        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div id="sec-m-cards" class="grid grid-cols-3 gap-2 text-center text-xs">
           <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100"><div class="text-[10px] text-slate-500">Total Income</div><div class="font-bold text-emerald-700" id="mInc">0</div></div>
           <div class="p-2.5 bg-rose-50 rounded-xl border border-rose-100"><div class="text-[10px] text-slate-500">Total Expense</div><div class="font-bold text-rose-700" id="mExp">0</div></div>
           <div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100"><div class="text-[10px] text-slate-500">Net Balance</div><div class="font-bold text-indigo-700" id="mBal">0</div></div>
         </div>
 
         <!-- Category Summary -->
-        <div>
+        <div id="sec-m-cat">
           <h4 class="text-xs font-bold text-slate-700 mb-2">Expense Summary by Category</h4>
           <div id="monthlyBreakdown" class="space-y-1.5 text-xs"></div>
         </div>
 
-        <!-- Detailed Statement Table (Separate Income & Expense Columns + Total Row) -->
-        <div>
+        <!-- Detailed Statement Table -->
+        <div id="sec-m-table">
           <h4 class="text-xs font-bold text-slate-700 mb-2">Detailed Statement (Accounting Format)</h4>
           <div class="overflow-x-auto">
             <table class="w-full text-[10px] border-collapse print-table">
@@ -306,9 +328,13 @@
     <!-- TAB: SETTINGS / RULES -->
     <main id="tab-settings" class="p-4 hidden space-y-4">
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
-        <h3 class="font-bold text-slate-900 text-sm" data-i18n="rulesTitle">အလိုလို အမျိုးအစားခွဲ Rules</h3>
-        <form onsubmit="addRule(event)" class="flex gap-2">
-          <input id="ruleKey" type="text" placeholder="Keyword" required class="flex-1 px-3 py-2 border rounded-xl text-xs" />
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-slate-900 text-sm" data-i18n="rulesTitle">အလိုလို အမျိုးအစားခွဲ Rules</h3>
+          <button type="button" id="cancelRuleEditBtn" onclick="cancelRuleEdit()" class="hidden text-[11px] text-rose-500 font-semibold">Cancel</button>
+        </div>
+        <form onsubmit="saveRule(event)" class="flex gap-2">
+          <input type="hidden" id="editRuleId" value="" />
+          <input id="ruleKey" type="text" placeholder="Keyword" required class="flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs" />
           <select id="ruleCat" class="px-2 py-2 border rounded-xl text-xs bg-white">
             <option>Food & Dining</option>
             <option>Transport</option>
@@ -319,9 +345,9 @@
             <option>Other Income</option>
             <option>Other</option>
           </select>
-          <button class="px-3 py-2 bg-indigo-600 text-white text-xs rounded-xl">+</button>
+          <button id="saveRuleBtn" class="px-3 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl shrink-0">+</button>
         </form>
-        <div id="rulesList" class="space-y-1 text-xs max-h-60 overflow-y-auto"></div>
+        <div id="rulesList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto"></div>
       </div>
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
         <button onclick="openConfigModal()" class="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-xl text-xs">⚙️ Supabase URL & Key ပြင်မည်</button>
@@ -361,12 +387,12 @@
     let expenses = [];
     let rules = [];
     let openDates = {};
+    let currentTypeFilter = 'ALL';
     let mChart = null, yChart = null;
     let realtimeSub = null;
     const monthsName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const baseUsers = ['sheinmon777', 'suthaeaye777', 'chuetsthar'];
 
-    // Built-in fallback keywords for instant auto-categorization
     const defaultKeywordRules = [
       { keyword: 'meter', category: 'Bills & Utilities' },
       { keyword: 'မီတာ', category: 'Bills & Utilities' },
@@ -404,6 +430,8 @@
       { keyword: 'buy', category: 'Shopping' },
       { keyword: 'market', category: 'Shopping' },
       { keyword: 'ဈေး', category: 'Shopping' },
+      { keyword: 'present', category: 'Shopping' },
+      { keyword: 'gift', category: 'Shopping' },
       { keyword: 'medicine', category: 'Health' },
       { keyword: 'clinic', category: 'Health' },
       { keyword: 'hospital', category: 'Health' },
@@ -589,6 +617,20 @@
       renderAll();
     }
 
+    function setTypeFilter(t) {
+      currentTypeFilter = t;
+      document.getElementById('tf-ALL').className = t === 'ALL'
+        ? 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600';
+      document.getElementById('tf-income').className = t === 'income'
+        ? 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-emerald-600';
+      document.getElementById('tf-expense').className = t === 'expense'
+        ? 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-rose-600';
+      renderHome();
+    }
+
     function setType(t) {
       document.getElementById('txType').value = t;
       document.getElementById('btnTypeExp').className = t === 'expense' ? 'py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
@@ -632,7 +674,6 @@
     function autoCatFromNote() {
       const note = document.getElementById('txNote').value.toLowerCase();
       if (!note) return;
-      // Check custom Supabase rules first, then built-in fallback rules
       const combinedRules = [...rules, ...defaultKeywordRules];
       for (const r of combinedRules) {
         if (note.includes(r.keyword.toLowerCase())) {
@@ -720,17 +761,48 @@
       setSyncStatus(false);
     }
 
-    async function addRule(e) {
-      e.preventDefault();
-      const keyword = document.getElementById('ruleKey').value.trim();
-      const category = document.getElementById('ruleCat').value;
-      const { error } = await sb.from('category_rules').insert([{ keyword, category }]);
-      if (error) return alert(error.message);
-      document.getElementById('ruleKey').value = '';
-      await loadData();
+    // === AUTO-CATEGORIZE RULES (ADD / EDIT BOTH KEYWORD & CATEGORY / DELETE) ===
+    function startEditRule(id) {
+      const r = rules.find(x => String(x.id) === String(id));
+      if (!r) return;
+      document.getElementById('editRuleId').value = r.id;
+      document.getElementById('ruleKey').value = r.keyword;
+      document.getElementById('ruleCat').value = r.category;
+      document.getElementById('saveRuleBtn').textContent = 'Save';
+      document.getElementById('cancelRuleEditBtn').classList.remove('hidden');
+      document.getElementById('ruleKey').focus();
     }
 
-    async function deleteRule(id) { await sb.from('category_rules').delete().eq('id', id); await loadData(); }
+    function cancelRuleEdit() {
+      document.getElementById('editRuleId').value = '';
+      document.getElementById('ruleKey').value = '';
+      document.getElementById('saveRuleBtn').textContent = '+';
+      document.getElementById('cancelRuleEditBtn').classList.add('hidden');
+    }
+
+    async function saveRule(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editRuleId').value;
+      const keyword = document.getElementById('ruleKey').value.trim();
+      const category = document.getElementById('ruleCat').value;
+      setSyncStatus(true);
+      if (editId) {
+        const { error } = await sb.from('category_rules').update({ keyword, category }).eq('id', editId);
+        if (error) { setSyncStatus(false); return alert(error.message); }
+      } else {
+        const { error } = await sb.from('category_rules').insert([{ keyword, category }]);
+        if (error) { setSyncStatus(false); return alert(error.message); }
+      }
+      cancelRuleEdit();
+      await loadData();
+      setSyncStatus(false);
+    }
+
+    async function deleteRule(id) {
+      if (!confirm('Delete this rule?')) return;
+      await sb.from('category_rules').delete().eq('id', id);
+      await loadData();
+    }
 
     function toggleDateGroup(d) {
       openDates[d] = !openDates[d];
@@ -747,6 +819,20 @@
       return [...arr].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
     }
 
+    function printSelectedSections() {
+      const map = {
+        'chkPrintChart': 'sec-m-chart',
+        'chkPrintCards': 'sec-m-cards',
+        'chkPrintCat': 'sec-m-cat',
+        'chkPrintTable': 'sec-m-table'
+      };
+      Object.entries(map).forEach(([chkId, secId]) => {
+        const checked = document.getElementById(chkId).checked;
+        document.getElementById(secId).classList.toggle('print-hide', !checked);
+      });
+      window.print();
+    }
+
     function renderHome() {
       const q = document.getElementById('searchBox').value.toLowerCase();
       const data = getFilteredMonthData();
@@ -756,7 +842,10 @@
       document.getElementById('totalExp').textContent = exp.toLocaleString();
       document.getElementById('netBal').textContent = (inc - exp).toLocaleString();
 
-      const filtered = data.filter(x => x.note.toLowerCase().includes(q) || x.category.toLowerCase().includes(q));
+      const filtered = data.filter(x =>
+        (currentTypeFilter === 'ALL' || x.type === currentTypeFilter) &&
+        (x.note.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))
+      );
       if (!filtered.length) {
         document.getElementById('txList').innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
         return;
@@ -777,7 +866,7 @@
         const items = groups[d];
         const dInc = items.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
         const dExp = items.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
-        const isOpen = !!openDates[d] || q.length > 0;
+        const isOpen = !!openDates[d] || q.length > 0 || currentTypeFilter !== 'ALL';
 
         return `
           <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
@@ -912,9 +1001,12 @@
 
     function renderRules() {
       document.getElementById('rulesList').innerHTML = rules.map((r, i) => `
-        <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg">
-          <span>${i + 1}. <b>${r.keyword}</b> → ${r.category}</span>
-          <button onclick="deleteRule('${r.id}')" class="text-rose-500">✕</button>
+        <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
+          <span class="truncate pr-2">${i + 1}. <b>${r.keyword}</b> → ${r.category}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="startEditRule('${r.id}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">Edit</button>
+            <button onclick="deleteRule('${r.id}')" class="text-rose-500 font-bold px-1">✕</button>
+          </div>
         </div>
       `).join('');
     }
