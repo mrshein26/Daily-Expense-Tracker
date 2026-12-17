@@ -768,7 +768,7 @@
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
       document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
-      const allData = getFilteredMonthData();
+      const allData = [...getFilteredMonthData()].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || a.created_at.localeCompare(b.created_at));
       const inc = allData.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = allData.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
       document.getElementById('mInc').textContent = inc.toLocaleString();
@@ -872,7 +872,7 @@
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
       const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
-      const data = getFilteredMonthData();
+      const data = [...getFilteredMonthData()].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || a.created_at.localeCompare(b.created_at));
       const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
       const map = {};
