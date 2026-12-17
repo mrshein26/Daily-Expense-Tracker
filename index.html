@@ -44,7 +44,7 @@
         <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow transition" data-i18n="loginBtn">Login ဝင်မည်</button>
       </form>
       <div class="mt-5 pt-4 border-t border-slate-100 text-center">
-        <button onclick="openConfigModal()" class="text-xs text-slate-500 underline">⚙️ Supabase Config</button>
+        <button onclick="openConfigModal()" class="text-xs text-slate-500 underline">⚙️ Supabase Settings</button>
       </div>
     </div>
   </div>
@@ -223,7 +223,7 @@
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
       <h3 class="font-bold text-slate-900">Supabase Configuration</h3>
       <input id="cfgUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 border rounded-xl text-xs" />
-      <input id="cfgKey" type="text" placeholder="anon public key" class="w-full px-3 py-2 border rounded-xl text-xs" />
+      <input id="cfgKey" type="text" placeholder="anon public key / publishable key" class="w-full px-3 py-2 border rounded-xl text-xs" />
       <div class="flex gap-2">
         <button onclick="saveConfig()" class="flex-1 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold">Save</button>
         <button onclick="closeConfigModal()" class="flex-1 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs">Cancel</button>
@@ -232,9 +232,9 @@
   </div>
 
   <script>
-    // မိမိ Supabase URL / Key ကို ဒီမှာ တိုက်ရိုက်ထည့်ထားနိုင်ပါတယ်
-    let SUPABASE_URL = localStorage.getItem('sb_url') || '';
-    let SUPABASE_KEY = localStorage.getItem('sb_key') || '';
+    // Supabase URL & Publishable Key (တိုက်ရိုက် ထည့်သွင်းပြီးသား)
+    let SUPABASE_URL = localStorage.getItem('sb_url') || 'https://cycqiyvrairlhmquhjdg.supabase.co';
+    let SUPABASE_KEY = localStorage.getItem('sb_key') || 'sb_publishable_SEQqfWshc8aHPQEbWuJMqg_r8hjSjh1';
     let sb = (SUPABASE_URL && SUPABASE_KEY) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
     let currentUser = null;
