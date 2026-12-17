@@ -50,10 +50,14 @@
   <style>
     @media print {
       .no-print { display: none !important; }
-      body { background: white !important; padding: 0 !important; }
-      .print-table { display: table !important; width: 100%; border-collapse: collapse; font-size: 11px; }
-      .print-table th, .print-table td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
-      .print-table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; }
+      body { background: white !important; padding: 0 !important; color: #0f172a !important; }
+      #mainApp { max-width: 100% !important; }
+      .print-card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .print-table { display: table !important; width: 100%; border-collapse: collapse; font-size: 10px; }
+      .print-table th, .print-table td { border: 1px solid #94a3b8; padding: 5px 6px; }
+      .print-table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-total-row td { background-color: #e2e8f0 !important; font-weight: bold !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      canvas { max-height: 180px !important; }
     }
     body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
   </style>
@@ -131,7 +135,7 @@
         </select>
       </div>
 
-      <div id="txList" class="space-y-2"></div>
+      <div id="txList" class="space-y-2.5"></div>
     </main>
 
     <!-- TAB: ADD / EDIT -->
@@ -203,7 +207,7 @@
 
     <!-- TAB: MONTHLY -->
     <main id="tab-monthly" class="p-4 hidden space-y-4">
-      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4 print-card">
         <div class="flex justify-between items-start gap-2">
           <div>
             <h3 class="font-bold text-slate-900" data-i18n="monthlyTitle">လချုပ်စာရင်း</h3>
@@ -222,32 +226,33 @@
 
         <!-- Summary Cards -->
         <div class="grid grid-cols-3 gap-2 text-center text-xs">
-          <div class="p-2.5 bg-emerald-50 rounded-xl"><div class="text-[10px] text-slate-500">Income</div><div class="font-bold text-emerald-700" id="mInc">0</div></div>
-          <div class="p-2.5 bg-rose-50 rounded-xl"><div class="text-[10px] text-slate-500">Expense</div><div class="font-bold text-rose-700" id="mExp">0</div></div>
-          <div class="p-2.5 bg-indigo-50 rounded-xl"><div class="text-[10px] text-slate-500">Balance</div><div class="font-bold text-indigo-700" id="mBal">0</div></div>
+          <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100"><div class="text-[10px] text-slate-500">Total Income</div><div class="font-bold text-emerald-700" id="mInc">0</div></div>
+          <div class="p-2.5 bg-rose-50 rounded-xl border border-rose-100"><div class="text-[10px] text-slate-500">Total Expense</div><div class="font-bold text-rose-700" id="mExp">0</div></div>
+          <div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100"><div class="text-[10px] text-slate-500">Net Balance</div><div class="font-bold text-indigo-700" id="mBal">0</div></div>
         </div>
 
         <!-- Category Summary -->
         <div>
-          <h4 class="text-xs font-bold text-slate-700 mb-2">Category Summary</h4>
+          <h4 class="text-xs font-bold text-slate-700 mb-2">Expense Summary by Category</h4>
           <div id="monthlyBreakdown" class="space-y-1.5 text-xs"></div>
         </div>
 
-        <!-- Detailed Statement Table with Sr. -->
+        <!-- Detailed Statement Table (Separate Income & Expense Columns + Total Row) -->
         <div>
-          <h4 class="text-xs font-bold text-slate-700 mb-2">Detailed Statement</h4>
+          <h4 class="text-xs font-bold text-slate-700 mb-2">Detailed Statement (Accounting Format)</h4>
           <div class="overflow-x-auto">
-            <table class="w-full text-[11px] border-collapse print-table">
+            <table class="w-full text-[10px] border-collapse print-table">
               <thead>
-                <tr class="bg-slate-100 text-slate-600">
-                  <th class="p-1.5 border border-slate-200 text-center w-8">Sr.</th>
-                  <th class="p-1.5 border border-slate-200 text-left">Date</th>
-                  <th class="p-1.5 border border-slate-200 text-left">Note / Cat</th>
-                  <th class="p-1.5 border border-slate-200 text-left">Pay</th>
-                  <th class="p-1.5 border border-slate-200 text-right">Amount</th>
+                <tr class="bg-slate-100 text-slate-700">
+                  <th class="p-1.5 border border-slate-300 text-center w-7">Sr.</th>
+                  <th class="p-1.5 border border-slate-300 text-left">Date</th>
+                  <th class="p-1.5 border border-slate-300 text-left">Description / User</th>
+                  <th class="p-1.5 border border-slate-300 text-right text-emerald-700">Income (+)</th>
+                  <th class="p-1.5 border border-slate-300 text-right text-rose-700">Expense (-)</th>
                 </tr>
               </thead>
               <tbody id="monthlyTableBody"></tbody>
+              <tfoot id="monthlyTableFoot"></tfoot>
             </table>
           </div>
         </div>
@@ -256,7 +261,7 @@
 
     <!-- TAB: YEARLY -->
     <main id="tab-yearly" class="p-4 hidden space-y-4">
-      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4 print-card">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">နှစ်ချုပ်စာရင်း</h3>
@@ -276,21 +281,22 @@
 
         <div id="yearlyStats" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
 
-        <!-- Month-by-Month Statement Table with Sr. -->
+        <!-- Month-by-Month Statement Table -->
         <div>
-          <h4 class="text-xs font-bold text-slate-700 mb-2">Monthly Breakdown Table</h4>
+          <h4 class="text-xs font-bold text-slate-700 mb-2">Monthly Summary Table</h4>
           <div class="overflow-x-auto">
-            <table class="w-full text-[11px] border-collapse print-table">
+            <table class="w-full text-[10px] border-collapse print-table">
               <thead>
-                <tr class="bg-slate-100 text-slate-600">
-                  <th class="p-1.5 border border-slate-200 text-center w-8">Sr.</th>
-                  <th class="p-1.5 border border-slate-200 text-left">Month</th>
-                  <th class="p-1.5 border border-slate-200 text-right">Income</th>
-                  <th class="p-1.5 border border-slate-200 text-right">Expense</th>
-                  <th class="p-1.5 border border-slate-200 text-right">Balance</th>
+                <tr class="bg-slate-100 text-slate-700">
+                  <th class="p-1.5 border border-slate-300 text-center w-7">Sr.</th>
+                  <th class="p-1.5 border border-slate-300 text-left">Month</th>
+                  <th class="p-1.5 border border-slate-300 text-right text-emerald-700">Income (+)</th>
+                  <th class="p-1.5 border border-slate-300 text-right text-rose-700">Expense (-)</th>
+                  <th class="p-1.5 border border-slate-300 text-right">Net Balance</th>
                 </tr>
               </thead>
               <tbody id="yearlyTableBody"></tbody>
+              <tfoot id="yearlyTableFoot"></tfoot>
             </table>
           </div>
         </div>
@@ -354,10 +360,20 @@
     let lang = localStorage.getItem('app_lang') || 'mm';
     let expenses = [];
     let rules = [];
+    let openDates = {};
     let mChart = null, yChart = null;
     let realtimeSub = null;
     const monthsName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const baseUsers = ['sheinmon777', 'suthaeaye777', 'chuetsthar'];
+
+    function getUserDisplayName(u) {
+      if (!u) return '';
+      const low = String(u).toLowerCase();
+      if (low.includes('shein')) return 'Shein';
+      if (low.includes('suthae') || low === 'su') return 'Su';
+      if (low.includes('chue')) return 'Chue';
+      return u;
+    }
 
     const dict = {
       mm: {
@@ -449,7 +465,7 @@
     async function showApp() {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('currentUserLabel').textContent = currentUser;
+      document.getElementById('currentUserLabel').textContent = getUserDisplayName(currentUser);
       const now = new Date();
       document.getElementById('homeMonth').value = now.toISOString().slice(0, 7);
       document.getElementById('txDate').value = now.toISOString().slice(0, 10);
@@ -506,7 +522,7 @@
       const sel = document.getElementById('userFilter');
       const prev = (sel && sel.value) || 'ALL';
       const users = [...new Set([...baseUsers, ...expenses.map(x => x.entered_by).filter(Boolean)])];
-      const optionsHtml = `<option value="ALL">All Users</option>` + users.map(u => `<option value="${u}">${u}</option>`).join('');
+      const optionsHtml = `<option value="ALL">All Users</option>` + users.map(u => `<option value="${u}">${getUserDisplayName(u)}</option>`).join('');
 
       ['userFilter', 'monthlyUserFilter', 'yearlyUserFilter'].forEach(id => {
         const el = document.getElementById(id);
@@ -603,6 +619,7 @@
         payment_method: document.getElementById('txPay').value,
         entered_by: currentUser
       };
+      openDates[row.tx_date] = true;
 
       setSyncStatus(true);
       if (editId) {
@@ -664,6 +681,11 @@
 
     async function deleteRule(id) { await sb.from('category_rules').delete().eq('id', id); await loadData(); }
 
+    function toggleDateGroup(d) {
+      openDates[d] = !openDates[d];
+      renderHome();
+    }
+
     function getFilteredMonthData() {
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
@@ -680,30 +702,72 @@
       document.getElementById('netBal').textContent = (inc - exp).toLocaleString();
 
       const filtered = data.filter(x => x.note.toLowerCase().includes(q) || x.category.toLowerCase().includes(q));
-      document.getElementById('txList').innerHTML = filtered.map((x, idx) => `
-        <div class="bg-white p-3 rounded-2xl border border-slate-100 flex justify-between items-center shadow-sm">
-          <div class="flex items-start gap-2.5">
-            <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-            <div>
-              <div class="text-sm font-semibold text-slate-800">${x.note} <span class="text-[10px] font-normal px-1.5 py-0.5 bg-slate-100 rounded-md">${x.category}</span></div>
-              <div class="text-[10px] text-slate-400 mt-0.5">${x.payment_method} • ${x.entered_by} • ${x.tx_date}</div>
+      if (!filtered.length) {
+        document.getElementById('txList').innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
+        return;
+      }
+
+      // Group by date for collapsible accordion
+      const groups = {};
+      filtered.forEach(x => {
+        if (!groups[x.tx_date]) groups[x.tx_date] = [];
+        groups[x.tx_date].push(x);
+      });
+      const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      // Default open first (most recent) date group if nothing toggled yet
+      if (Object.keys(openDates).length === 0 && sortedDates.length > 0) {
+        openDates[sortedDates[0]] = true;
+      }
+
+      document.getElementById('txList').innerHTML = sortedDates.map(d => {
+        const items = groups[d];
+        const dInc = items.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+        const dExp = items.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+        const isOpen = !!openDates[d] || q.length > 0;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <button onclick="toggleDateGroup('${d}')" class="w-full px-3 py-2.5 flex justify-between items-center bg-slate-50/70 hover:bg-slate-100 transition text-left">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-slate-400">${isOpen ? '▼' : '▶'}</span>
+                <span class="text-xs font-bold text-slate-700">${d}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600">${items.length}</span>
+              </div>
+              <div class="text-[11px] font-semibold flex gap-2">
+                ${dInc > 0 ? `<span class="text-emerald-600">+${dInc.toLocaleString()}</span>` : ''}
+                ${dExp > 0 ? `<span class="text-rose-600">-${dExp.toLocaleString()}</span>` : ''}
+              </div>
+            </button>
+            <div class="${isOpen ? 'block' : 'hidden'} divide-y divide-slate-100">
+              ${items.map((x, idx) => `
+                <div class="p-3 flex justify-between items-center">
+                  <div class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <div>
+                      <div class="text-xs font-semibold text-slate-800">${x.note} <span class="text-[9px] font-normal px-1.5 py-0.5 bg-slate-100 rounded-md">${x.category}</span></div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">${x.payment_method} • ${getUserDisplayName(x.entered_by)}</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs font-bold ${x.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${x.type === 'income' ? '+' : '-'}${Number(x.amount).toLocaleString()}</div>
+                    <div class="flex justify-end gap-2 mt-0.5 no-print">
+                      <button onclick="startEdit('${x.id}')" class="text-[10px] font-medium text-indigo-600 hover:underline">Edit</button>
+                      <button onclick="deleteTx('${x.id}')" class="text-[10px] text-slate-400 hover:text-rose-500">Delete</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
-          <div class="text-right">
-            <div class="text-sm font-bold ${x.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${x.type === 'income' ? '+' : '-'}${Number(x.amount).toLocaleString()}</div>
-            <div class="flex justify-end gap-2 mt-0.5 no-print">
-              <button onclick="startEdit('${x.id}')" class="text-[10px] font-medium text-indigo-600 hover:underline">Edit</button>
-              <button onclick="deleteTx('${x.id}')" class="text-[10px] text-slate-400 hover:text-rose-500">Delete</button>
-            </div>
-          </div>
-        </div>
-      `).join('') || `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
+        `;
+      }).join('');
     }
 
     function renderMonthly() {
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
-      document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All' : u}`;
+      document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
       const allData = getFilteredMonthData();
       const inc = allData.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = allData.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
@@ -726,19 +790,31 @@
 
       document.getElementById('monthlyTableBody').innerHTML = allData.map((x, idx) => `
         <tr>
-          <td class="p-1.5 border border-slate-200 text-center font-medium text-slate-500">${idx + 1}</td>
-          <td class="p-1.5 border border-slate-200 whitespace-nowrap">${x.tx_date}</td>
-          <td class="p-1.5 border border-slate-200"><div class="font-medium">${x.note}</div><div class="text-[9px] text-slate-400">${x.category} • ${x.entered_by}</div></td>
-          <td class="p-1.5 border border-slate-200">${x.payment_method}</td>
-          <td class="p-1.5 border border-slate-200 text-right font-semibold ${x.type==='income'?'text-emerald-600':'text-rose-600'}">${x.type==='income'?'+':'-'}${Number(x.amount).toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-center font-medium text-slate-500">${idx + 1}</td>
+          <td class="p-1.5 border border-slate-300 whitespace-nowrap">${x.tx_date}</td>
+          <td class="p-1.5 border border-slate-300"><div class="font-medium">${x.note}</div><div class="text-[9px] text-slate-500">${x.category} • ${x.payment_method} • ${getUserDisplayName(x.entered_by)}</div></td>
+          <td class="p-1.5 border border-slate-300 text-right font-semibold text-emerald-700">${x.type==='income' ? Number(x.amount).toLocaleString() : '-'}</td>
+          <td class="p-1.5 border border-slate-300 text-right font-semibold text-rose-700">${x.type==='expense' ? Number(x.amount).toLocaleString() : '-'}</td>
         </tr>
       `).join('');
+
+      document.getElementById('monthlyTableFoot').innerHTML = `
+        <tr class="bg-slate-100 font-bold print-total-row">
+          <td colspan="3" class="p-1.5 border border-slate-300 text-right">TOTAL</td>
+          <td class="p-1.5 border border-slate-300 text-right text-emerald-700">${inc.toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right text-rose-700">${exp.toLocaleString()}</td>
+        </tr>
+        <tr class="bg-indigo-50 font-bold print-total-row">
+          <td colspan="3" class="p-1.5 border border-slate-300 text-right text-indigo-800">NET BALANCE</td>
+          <td colspan="2" class="p-1.5 border border-slate-300 text-right text-indigo-800">${(inc - exp).toLocaleString()} MMK</td>
+        </tr>
+      `;
     }
 
     function renderYearly() {
       const yr = String(document.getElementById('yearPicker').value);
       const u = document.getElementById('userFilter').value;
-      document.getElementById('yearlySubtitle').textContent = `Year: ${yr} • User: ${u === 'ALL' ? 'All' : u}`;
+      document.getElementById('yearlySubtitle').textContent = `Year: ${yr} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
       const incM = Array(12).fill(0), expM = Array(12).fill(0);
       expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)).forEach(x => {
         const idx = Number(x.tx_date.slice(5, 7)) - 1;
@@ -758,19 +834,27 @@
       });
       const tInc = incM.reduce((a,b)=>a+b,0), tExp = expM.reduce((a,b)=>a+b,0);
       document.getElementById('yearlyStats').innerHTML = `
-        <div class="p-2.5 bg-emerald-50 rounded-xl"><div class="text-[10px] text-slate-500">Income</div><div class="font-bold text-emerald-700">${tInc.toLocaleString()}</div></div>
-        <div class="p-2.5 bg-rose-50 rounded-xl"><div class="text-[10px] text-slate-500">Expense</div><div class="font-bold text-rose-700">${tExp.toLocaleString()}</div></div>
-        <div class="p-2.5 bg-indigo-50 rounded-xl"><div class="text-[10px] text-slate-500">Balance</div><div class="font-bold text-indigo-700">${(tInc-tExp).toLocaleString()}</div></div>
+        <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100"><div class="text-[10px] text-slate-500">Total Income</div><div class="font-bold text-emerald-700">${tInc.toLocaleString()}</div></div>
+        <div class="p-2.5 bg-rose-50 rounded-xl border border-rose-100"><div class="text-[10px] text-slate-500">Total Expense</div><div class="font-bold text-rose-700">${tExp.toLocaleString()}</div></div>
+        <div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100"><div class="text-[10px] text-slate-500">Net Balance</div><div class="font-bold text-indigo-700">${(tInc-tExp).toLocaleString()}</div></div>
       `;
       document.getElementById('yearlyTableBody').innerHTML = monthsName.map((mn, i) => `
         <tr class="${(incM[i]===0 && expM[i]===0) ? 'text-slate-300' : ''}">
-          <td class="p-1.5 border border-slate-200 text-center">${i + 1}</td>
-          <td class="p-1.5 border border-slate-200 font-medium">${mn} ${yr}</td>
-          <td class="p-1.5 border border-slate-200 text-right">${incM[i].toLocaleString()}</td>
-          <td class="p-1.5 border border-slate-200 text-right">${expM[i].toLocaleString()}</td>
-          <td class="p-1.5 border border-slate-200 text-right font-semibold">${(incM[i]-expM[i]).toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-center">${i + 1}</td>
+          <td class="p-1.5 border border-slate-300 font-medium">${mn} ${yr}</td>
+          <td class="p-1.5 border border-slate-300 text-right">${incM[i].toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right">${expM[i].toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right font-semibold">${(incM[i]-expM[i]).toLocaleString()}</td>
         </tr>
       `).join('');
+      document.getElementById('yearlyTableFoot').innerHTML = `
+        <tr class="bg-slate-100 font-bold print-total-row">
+          <td colspan="2" class="p-1.5 border border-slate-300 text-right">YEARLY TOTAL</td>
+          <td class="p-1.5 border border-slate-300 text-right text-emerald-700">${tInc.toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right text-rose-700">${tExp.toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right text-indigo-800">${(tInc - tExp).toLocaleString()}</td>
+        </tr>
+      `;
     }
 
     function renderRules() {
@@ -787,6 +871,7 @@
     function exportMonthlyExcel() {
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
+      const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
       const data = getFilteredMonthData();
       const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
@@ -795,29 +880,46 @@
 
       const wb = XLSX.utils.book_new();
       const summaryRows = [
-        ['MONTHLY STATEMENT', m, 'User', u === 'ALL' ? 'All Users' : u],
-        ['Total Income', inc],
-        ['Total Expense', exp],
+        ['MONTHLY FINANCIAL STATEMENT', m],
+        ['User Filter', userLabel],
+        [],
+        ['SUMMARY', 'Amount (MMK)'],
+        ['Total Income (+)', inc],
+        ['Total Expense (-)', exp],
         ['Net Balance', inc - exp],
         [],
-        ['Sr.', 'Category', 'Amount (MMK)'],
-        ...Object.entries(map).map(([cat, amt], idx) => [idx + 1, cat, amt])
+        ['Sr.', 'Expense Category', 'Amount (MMK)'],
+        ...Object.entries(map).map(([cat, amt], idx) => [idx + 1, cat, amt]),
+        ['', 'TOTAL EXPENSE', exp]
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), 'Summary');
 
       const txRows = [
-        ['Sr.', 'Date', 'Type', 'Category', 'Amount (MMK)', 'Payment Method', 'Entered By', 'Note'],
-        ...data.map((x, idx) => [idx + 1, x.tx_date, x.type, x.category, Number(x.amount), x.payment_method, x.entered_by, x.note])
+        ['Sr.', 'Date', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
+        ...data.map((x, idx) => [
+          idx + 1,
+          x.tx_date,
+          x.note,
+          x.category,
+          x.payment_method,
+          getUserDisplayName(x.entered_by),
+          x.type === 'income' ? Number(x.amount) : 0,
+          x.type === 'expense' ? Number(x.amount) : 0
+        ]),
+        [],
+        ['', '', 'TOTAL', '', '', '', inc, exp],
+        ['', '', 'NET BALANCE', '', '', '', inc - exp, '']
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(txRows), 'Transactions');
 
-      const suffix = u === 'ALL' ? 'All' : u;
+      const suffix = u === 'ALL' ? 'All' : getUserDisplayName(u);
       XLSX.writeFile(wb, `Monthly_Statement_${m}_${suffix}.xlsx`);
     }
 
     function exportYearlyExcel() {
       const yr = String(document.getElementById('yearPicker').value);
       const u = document.getElementById('userFilter').value;
+      const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
       const incM = Array(12).fill(0), expM = Array(12).fill(0);
       const yrData = expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u));
       yrData.forEach(x => {
@@ -829,17 +931,35 @@
 
       const wb = XLSX.utils.book_new();
       const yrRows = [
-        ['YEARLY STATEMENT', yr, 'User', u === 'ALL' ? 'All Users' : u],
-        ['Total Income', tInc],
-        ['Total Expense', tExp],
-        ['Net Balance', tInc - tExp],
+        ['YEARLY FINANCIAL STATEMENT', yr],
+        ['User Filter', userLabel],
         [],
-        ['Sr.', 'Month', 'Income', 'Expense', 'Balance'],
-        ...monthsName.map((mn, i) => [i + 1, `${mn} ${yr}`, incM[i], expM[i], incM[i] - expM[i]])
+        ['Sr.', 'Month', 'Income (+)', 'Expense (-)', 'Net Balance'],
+        ...monthsName.map((mn, i) => [i + 1, `${mn} ${yr}`, incM[i], expM[i], incM[i] - expM[i]]),
+        [],
+        ['', 'YEARLY TOTAL', tInc, tExp, tInc - tExp]
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(yrRows), 'Yearly Summary');
 
-      const suffix = u === 'ALL' ? 'All' : u;
+      const allTxRows = [
+        ['Sr.', 'Date', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
+        ...yrData.map((x, idx) => [
+          idx + 1,
+          x.tx_date,
+          x.note,
+          x.category,
+          x.payment_method,
+          getUserDisplayName(x.entered_by),
+          x.type === 'income' ? Number(x.amount) : 0,
+          x.type === 'expense' ? Number(x.amount) : 0
+        ]),
+        [],
+        ['', '', 'TOTAL', '', '', '', tInc, tExp],
+        ['', '', 'NET BALANCE', '', '', '', tInc - tExp, '']
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(allTxRows), 'All Transactions');
+
+      const suffix = u === 'ALL' ? 'All' : getUserDisplayName(u);
       XLSX.writeFile(wb, `Yearly_Statement_${yr}_${suffix}.xlsx`);
     }
 
