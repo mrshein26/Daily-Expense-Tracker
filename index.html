@@ -50,7 +50,7 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 12mm;
+      margin: 14mm 15mm 14mm 15mm; /* Top, Right, Bottom, Left */
     }
     @media print {
       .no-print { display: none !important; }
@@ -65,7 +65,12 @@
       .print-table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .print-total-row td { background-color: #e2e8f0 !important; font-weight: bold !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       #sec-m-chart, #sec-m-cards, #sec-m-cat { page-break-inside: avoid !important; break-inside: avoid !important; }
-      canvas { max-height: 150px !important; max-width: 150px !important; margin: 0 auto !important; }
+      
+      /* Monthly Doughnut Chart */
+      #monthlyChart { max-height: 150px !important; max-width: 150px !important; margin: 0 auto !important; }
+      /* Yearly Bar Chart (ကျယ်ကျယ်ပြန်ချဲ့ရန်) */
+      #yearlyChart { max-height: 210px !important; max-width: 100% !important; width: 100% !important; margin: 0 auto !important; }
+      
       .print-hide { display: none !important; }
     }
     body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
