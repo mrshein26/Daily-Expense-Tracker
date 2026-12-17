@@ -95,9 +95,10 @@
     <header class="bg-white sticky top-0 z-20 px-4 py-3 border-b border-slate-100 flex items-center justify-between no-print">
       <div>
         <h2 class="font-bold text-slate-900 text-base" data-i18n="appTitle">မိသားစု ဝင်ငွေ/ထွက်ငွေ</h2>
-        <p class="text-[11px] text-slate-500">👤 <span id="currentUserLabel"></span></p>
+        <p class="text-[11px] text-slate-500">👤 <span id="currentUserLabel"></span> <span id="syncDot" class="ml-1 inline-block w-2 h-2 rounded-full bg-emerald-400" title="Synced"></span></p>
       </div>
       <div class="flex items-center gap-2">
+        <button onclick="manualRefresh()" class="text-xs font-semibold px-2 py-1 rounded-full bg-slate-100 text-slate-600" title="Refresh">↻</button>
         <button onclick="toggleLang()" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnApp">MM</button>
         <button onclick="logout()" class="text-xs text-rose-600 font-medium px-2 py-1" data-i18n="logout">ထွက်မည်</button>
       </div>
@@ -125,7 +126,7 @@
 
       <div class="flex gap-2 no-print">
         <input id="searchBox" oninput="renderHome()" type="text" placeholder="Search..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />
-        <select id="userFilter" onchange="renderAll()" class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none">
+        <select id="userFilter" onchange="syncUserFilter(this.value)" class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none">
           <option value="ALL">All Users</option>
         </select>
       </div>
@@ -133,10 +134,13 @@
       <div id="txList" class="space-y-2"></div>
     </main>
 
-    <!-- TAB: ADD -->
+    <!-- TAB: ADD / EDIT -->
     <main id="tab-add" class="p-4 hidden">
       <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
-        <h3 class="font-bold text-slate-900" data-i18n="addEntry">စာရင်းအသစ် သွင်းမည်</h3>
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-slate-900" id="formTitle" data-i18n="addEntry">စာရင်းအသစ် သွင်းမည်</h3>
+          <button type="button" id="cancelEditBtn" onclick="cancelEdit()" class="hidden text-xs text-rose-500 font-semibold">Cancel Edit</button>
+        </div>
         <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
           <button type="button" onclick="setType('expense')" id="btnTypeExp" class="py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white" data-i18n="expense">ထွက်ငွေ</button>
           <button type="button" onclick="setType('income')" id="btnTypeInc" class="py-2 rounded-lg text-xs font-semibold text-slate-600" data-i18n="income">ဝင်ငွေ</button>
@@ -151,6 +155,7 @@
         </div>
 
         <form onsubmit="saveTx(event)" class="space-y-3">
+          <input type="hidden" id="editId" value="" />
           <input type="hidden" id="txType" value="expense" />
           <div>
             <label class="text-xs text-slate-600" data-i18n="amount">ငွေပမာဏ (MMK)</label>
@@ -191,7 +196,7 @@
             <label class="text-xs text-slate-600" data-i18n="date">ရက်စွဲ</label>
             <input id="txDate" type="date" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
           </div>
-          <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow" data-i18n="saveBtn">Save သိမ်းမည်</button>
+          <button type="submit" id="saveSubmitBtn" class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow" data-i18n="saveBtn">Save သိမ်းမည်</button>
         </form>
       </div>
     </main>
@@ -199,12 +204,15 @@
     <!-- TAB: MONTHLY -->
     <main id="tab-monthly" class="p-4 hidden space-y-4">
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
-        <div class="flex justify-between items-center">
+        <div class="flex justify-between items-start gap-2">
           <div>
             <h3 class="font-bold text-slate-900" data-i18n="monthlyTitle">လချုပ်စာရင်း</h3>
             <p class="text-[11px] text-slate-500" id="monthlySubtitle"></p>
+            <select id="monthlyUserFilter" onchange="syncUserFilter(this.value)" class="mt-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] outline-none no-print">
+              <option value="ALL">All Users</option>
+            </select>
           </div>
-          <div class="flex gap-1.5 no-print">
+          <div class="flex gap-1.5 no-print shrink-0">
             <button onclick="window.print()" class="text-xs px-2.5 py-1.5 bg-slate-800 text-white rounded-lg">PDF/Print</button>
             <button onclick="exportMonthlyExcel()" class="text-xs px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg">Excel</button>
           </div>
@@ -249,12 +257,18 @@
     <!-- TAB: YEARLY -->
     <main id="tab-yearly" class="p-4 hidden space-y-4">
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">နှစ်ချုပ်စာရင်း</h3>
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">နှစ်ချုပ်စာရင်း</h3>
+            <p class="text-[11px] text-slate-500" id="yearlySubtitle"></p>
+          </div>
           <div class="flex gap-1.5 items-center no-print">
+            <select id="yearlyUserFilter" onchange="syncUserFilter(this.value)" class="text-[11px] border border-slate-200 rounded-lg px-1.5 py-1 bg-slate-50 outline-none">
+              <option value="ALL">All Users</option>
+            </select>
             <input id="yearPicker" type="number" onchange="renderYearly()" class="w-16 text-xs border rounded-lg px-2 py-1" />
-            <button onclick="window.print()" class="text-xs px-2.5 py-1.5 bg-slate-800 text-white rounded-lg">PDF</button>
-            <button onclick="exportYearlyExcel()" class="text-xs px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg">Excel</button>
+            <button onclick="window.print()" class="text-xs px-2 py-1.5 bg-slate-800 text-white rounded-lg">PDF</button>
+            <button onclick="exportYearlyExcel()" class="text-xs px-2 py-1.5 bg-emerald-600 text-white rounded-lg">Excel</button>
           </div>
         </div>
 
@@ -312,7 +326,7 @@
     <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 flex justify-around py-2 z-30 no-print">
       <button onclick="switchTab('home')" class="flex flex-col items-center text-[10px] text-indigo-600" id="nav-home"><span>🏠</span><span data-i18n="navHome">ပင်မ</span></button>
       <button onclick="switchTab('monthly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-monthly"><span>📊</span><span data-i18n="navMonthly">လချုပ်</span></button>
-      <button onclick="switchTab('add')" class="-mt-5 w-12 h-12 rounded-full bg-indigo-600 text-white text-2xl shadow-lg flex items-center justify-center">+</button>
+      <button onclick="openAddTab()" class="-mt-5 w-12 h-12 rounded-full bg-indigo-600 text-white text-2xl shadow-lg flex items-center justify-center">+</button>
       <button onclick="switchTab('yearly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-yearly"><span>📅</span><span data-i18n="navYearly">နှစ်ချုပ်</span></button>
       <button onclick="switchTab('settings')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-settings"><span>⚙️</span><span data-i18n="navSettings">ဆက်တင်</span></button>
     </nav>
@@ -341,16 +355,19 @@
     let expenses = [];
     let rules = [];
     let mChart = null, yChart = null;
+    let realtimeSub = null;
     const monthsName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const baseUsers = ['sheinmon777', 'suthaeaye777', 'chuetsthar'];
 
     const dict = {
       mm: {
         appTitle: 'မိသားစု ဝင်ငွေ/ထွက်ငွေ', loginSub: 'User ID နှင့် Password ဖြင့် ဝင်ရောက်ပါ',
         userId: 'User ID / Email', password: 'Password', loginBtn: 'Login ဝင်မည်', logout: 'ထွက်မည်',
         netBalance: 'လက်ကျန်ငွေ (Net Balance)', income: 'ဝင်ငွေ ↑', expense: 'ထွက်ငွေ ↓',
-        addEntry: 'စာရင်းအသစ် သွင်းမည်', quickParseLabel: '⚡ Smart Quick Text (ဥပမာ: ကော်ဖီ 3500 kpay)',
+        addEntry: 'စာရင်းအသစ် သွင်းမည်', editEntry: 'စာရင်း ပြင်ဆင်မည်',
+        quickParseLabel: '⚡ Smart Quick Text (ဥပမာ: ကော်ဖီ 3500 kpay)',
         amount: 'ငွေပမာဏ (MMK)', note: 'အကြောင်းအရာ / Note', category: 'အမျိုးအစား',
-        payment: 'ပေးချေမှု', date: 'ရက်စွဲ', saveBtn: 'Save သိမ်းမည်',
+        payment: 'ပေးချေမှု', date: 'ရက်စွဲ', saveBtn: 'Save သိမ်းမည်', updateBtn: 'Update ပြင်မည်',
         monthlyTitle: 'လချုပ်စာရင်း', yearlyTitle: 'နှစ်ချုပ်စာရင်း', rulesTitle: 'အလိုလို အမျိုးအစားခွဲ Rules',
         navHome: 'ပင်မ', navMonthly: 'လချုပ်', navYearly: 'နှစ်ချုပ်', navSettings: 'ဆက်တင်'
       },
@@ -358,22 +375,32 @@
         appTitle: 'Family Expense Tracker', loginSub: 'Sign in with User ID and Password',
         userId: 'User ID / Email', password: 'Password', loginBtn: 'Sign In', logout: 'Logout',
         netBalance: 'Net Balance', income: 'Income ↑', expense: 'Expense ↓',
-        addEntry: 'New Transaction', quickParseLabel: '⚡ Smart Quick Text (e.g. coffee 3500 kpay)',
+        addEntry: 'New Transaction', editEntry: 'Edit Transaction',
+        quickParseLabel: '⚡ Smart Quick Text (e.g. coffee 3500 kpay)',
         amount: 'Amount (MMK)', note: 'Note', category: 'Category',
-        payment: 'Payment Method', date: 'Date', saveBtn: 'Save Entry',
+        payment: 'Payment Method', date: 'Date', saveBtn: 'Save Entry', updateBtn: 'Update Entry',
         monthlyTitle: 'Monthly Statement', yearlyTitle: 'Yearly Summary', rulesTitle: 'Auto-Categorize Rules',
         navHome: 'Home', navMonthly: 'Monthly', navYearly: 'Yearly', navSettings: 'Settings'
       }
     };
+
+    function setSyncStatus(syncing) {
+      const dot = document.getElementById('syncDot');
+      if (dot) dot.className = syncing ? 'ml-1 inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse' : 'ml-1 inline-block w-2 h-2 rounded-full bg-emerald-400';
+    }
 
     function applyLang() {
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const k = el.getAttribute('data-i18n');
         if (dict[lang][k]) el.textContent = dict[lang][k];
       });
+      const isEditing = !!document.getElementById('editId').value;
+      document.getElementById('formTitle').textContent = isEditing ? dict[lang].editEntry : dict[lang].addEntry;
+      document.getElementById('saveSubmitBtn').textContent = isEditing ? dict[lang].updateBtn : dict[lang].saveBtn;
       document.getElementById('langBtnLogin').textContent = lang === 'mm' ? 'MM | EN' : 'EN | MM';
       document.getElementById('langBtnApp').textContent = lang.toUpperCase();
     }
+
     function toggleLang() {
       lang = lang === 'mm' ? 'en' : 'mm';
       localStorage.setItem('app_lang', lang);
@@ -413,7 +440,11 @@
       showApp();
     }
 
-    async function logout() { if (sb) await sb.auth.signOut(); location.reload(); }
+    async function logout() {
+      if (realtimeSub) sb.removeChannel(realtimeSub);
+      if (sb) await sb.auth.signOut();
+      location.reload();
+    }
 
     async function showApp() {
       document.getElementById('loginScreen').classList.add('hidden');
@@ -423,31 +454,115 @@
       document.getElementById('homeMonth').value = now.toISOString().slice(0, 7);
       document.getElementById('txDate').value = now.toISOString().slice(0, 10);
       document.getElementById('yearPicker').value = now.getFullYear();
+
+      try {
+        const cExp = localStorage.getItem('cache_expenses');
+        const cRules = localStorage.getItem('cache_rules');
+        if (cExp) expenses = JSON.parse(cExp);
+        if (cRules) rules = JSON.parse(cRules);
+        updateUsersDropdown();
+        renderAll();
+      } catch (e) {}
+
       await loadData();
+      setupRealtime();
+    }
+
+    function setupRealtime() {
+      if (!sb || realtimeSub) return;
+      realtimeSub = sb.channel('expenses-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => loadData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'category_rules' }, () => loadData())
+        .subscribe();
+    }
+
+    async function manualRefresh() {
+      setSyncStatus(true);
+      await loadData();
+      setSyncStatus(false);
     }
 
     async function loadData() {
       if (!sb) return;
+      setSyncStatus(true);
       const [expRes, ruleRes] = await Promise.all([
         sb.from('expenses').select('*').order('tx_date', { ascending: false }).order('created_at', { ascending: false }),
         sb.from('category_rules').select('*').order('keyword')
       ]);
-      expenses = expRes.data || [];
-      rules = ruleRes.data || [];
+      if (expRes.data) {
+        expenses = expRes.data;
+        localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+      }
+      if (ruleRes.data) {
+        rules = ruleRes.data;
+        localStorage.setItem('cache_rules', JSON.stringify(rules));
+      }
       updateUsersDropdown();
       renderAll();
+      setSyncStatus(false);
     }
 
     function updateUsersDropdown() {
       const sel = document.getElementById('userFilter');
-      const users = [...new Set(expenses.map(x => x.entered_by))];
-      sel.innerHTML = `<option value="ALL">All Users</option>` + users.map(u => `<option value="${u}">${u}</option>`).join('');
+      const prev = (sel && sel.value) || 'ALL';
+      const users = [...new Set([...baseUsers, ...expenses.map(x => x.entered_by).filter(Boolean)])];
+      const optionsHtml = `<option value="ALL">All Users</option>` + users.map(u => `<option value="${u}">${u}</option>`).join('');
+
+      ['userFilter', 'monthlyUserFilter', 'yearlyUserFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = el.value || prev;
+        el.innerHTML = optionsHtml;
+        if ([...el.options].some(o => o.value === cur)) el.value = cur;
+      });
+    }
+
+    function syncUserFilter(val) {
+      ['userFilter', 'monthlyUserFilter', 'yearlyUserFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      renderAll();
     }
 
     function setType(t) {
       document.getElementById('txType').value = t;
       document.getElementById('btnTypeExp').className = t === 'expense' ? 'py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
       document.getElementById('btnTypeInc').className = t === 'income' ? 'py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+    }
+
+    function openAddTab() {
+      cancelEdit(false);
+      switchTab('add');
+    }
+
+    function startEdit(id) {
+      const item = expenses.find(x => String(x.id) === String(id));
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      setType(item.type);
+      document.getElementById('txAmount').value = item.amount;
+      document.getElementById('txNote').value = item.note;
+      document.getElementById('txCat').value = item.category;
+      document.getElementById('txPay').value = item.payment_method;
+      document.getElementById('txDate').value = item.tx_date;
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('formTitle').textContent = dict[lang].editEntry;
+      document.getElementById('saveSubmitBtn').textContent = dict[lang].updateBtn;
+      switchTab('add');
+    }
+
+    function cancelEdit(goHome = true) {
+      document.getElementById('editId').value = '';
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      document.getElementById('quickText').value = '';
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      setType('expense');
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('formTitle').textContent = dict[lang].addEntry;
+      document.getElementById('saveSubmitBtn').textContent = dict[lang].saveBtn;
+      if (goHome) switchTab('home');
     }
 
     function autoCatFromNote() {
@@ -478,6 +593,7 @@
 
     async function saveTx(e) {
       e.preventDefault();
+      const editId = document.getElementById('editId').value;
       const row = {
         tx_date: document.getElementById('txDate').value,
         type: document.getElementById('txType').value,
@@ -487,19 +603,53 @@
         payment_method: document.getElementById('txPay').value,
         entered_by: currentUser
       };
-      const { error } = await sb.from('expenses').insert([row]);
-      if (error) return alert(error.message);
-      document.getElementById('txAmount').value = '';
-      document.getElementById('txNote').value = '';
-      document.getElementById('quickText').value = '';
-      await loadData();
-      switchTab('home');
+
+      setSyncStatus(true);
+      if (editId) {
+        const idx = expenses.findIndex(x => String(x.id) === String(editId));
+        if (idx !== -1) expenses[idx] = { ...expenses[idx], ...row };
+        localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+        cancelEdit(true);
+        renderAll();
+
+        const { error } = await sb.from('expenses').update(row).eq('id', editId);
+        if (error) { alert(error.message); await loadData(); }
+      } else {
+        const tempId = 'temp_' + Date.now();
+        expenses.unshift({ id: tempId, ...row, created_at: new Date().toISOString() });
+        localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+        cancelEdit(true);
+        renderAll();
+
+        const { data, error } = await sb.from('expenses').insert([row]).select();
+        if (error) {
+          alert(error.message);
+          expenses = expenses.filter(x => x.id !== tempId);
+          renderAll();
+        } else if (data && data[0]) {
+          const i = expenses.findIndex(x => x.id === tempId);
+          if (i !== -1) expenses[i] = data[0];
+          localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+        }
+      }
+      setSyncStatus(false);
     }
 
     async function deleteTx(id) {
       if (!confirm('Delete this entry?')) return;
-      await sb.from('expenses').delete().eq('id', id);
-      await loadData();
+      const prev = [...expenses];
+      expenses = expenses.filter(x => String(x.id) !== String(id));
+      localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+      renderAll();
+
+      setSyncStatus(true);
+      const { error } = await sb.from('expenses').delete().eq('id', id);
+      if (error) {
+        alert(error.message);
+        expenses = prev;
+        renderAll();
+      }
+      setSyncStatus(false);
     }
 
     async function addRule(e) {
@@ -541,7 +691,10 @@
           </div>
           <div class="text-right">
             <div class="text-sm font-bold ${x.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${x.type === 'income' ? '+' : '-'}${Number(x.amount).toLocaleString()}</div>
-            <button onclick="deleteTx('${x.id}')" class="text-[10px] text-slate-400 hover:text-rose-500 no-print">Delete</button>
+            <div class="flex justify-end gap-2 mt-0.5 no-print">
+              <button onclick="startEdit('${x.id}')" class="text-[10px] font-medium text-indigo-600 hover:underline">Edit</button>
+              <button onclick="deleteTx('${x.id}')" class="text-[10px] text-slate-400 hover:text-rose-500">Delete</button>
+            </div>
           </div>
         </div>
       `).join('') || `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
@@ -549,7 +702,8 @@
 
     function renderMonthly() {
       const m = document.getElementById('homeMonth').value;
-      document.getElementById('monthlySubtitle').textContent = `Month: ${m}`;
+      const u = document.getElementById('userFilter').value;
+      document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All' : u}`;
       const allData = getFilteredMonthData();
       const inc = allData.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = allData.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
@@ -584,6 +738,7 @@
     function renderYearly() {
       const yr = String(document.getElementById('yearPicker').value);
       const u = document.getElementById('userFilter').value;
+      document.getElementById('yearlySubtitle').textContent = `Year: ${yr} • User: ${u === 'ALL' ? 'All' : u}`;
       const incM = Array(12).fill(0), expM = Array(12).fill(0);
       expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)).forEach(x => {
         const idx = Number(x.tx_date.slice(5, 7)) - 1;
@@ -631,6 +786,7 @@
 
     function exportMonthlyExcel() {
       const m = document.getElementById('homeMonth').value;
+      const u = document.getElementById('userFilter').value;
       const data = getFilteredMonthData();
       const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
@@ -639,7 +795,7 @@
 
       const wb = XLSX.utils.book_new();
       const summaryRows = [
-        ['MONTHLY STATEMENT', m],
+        ['MONTHLY STATEMENT', m, 'User', u === 'ALL' ? 'All Users' : u],
         ['Total Income', inc],
         ['Total Expense', exp],
         ['Net Balance', inc - exp],
@@ -655,7 +811,8 @@
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(txRows), 'Transactions');
 
-      XLSX.writeFile(wb, `Monthly_Statement_${m}.xlsx`);
+      const suffix = u === 'ALL' ? 'All' : u;
+      XLSX.writeFile(wb, `Monthly_Statement_${m}_${suffix}.xlsx`);
     }
 
     function exportYearlyExcel() {
@@ -672,7 +829,7 @@
 
       const wb = XLSX.utils.book_new();
       const yrRows = [
-        ['YEARLY STATEMENT', yr],
+        ['YEARLY STATEMENT', yr, 'User', u === 'ALL' ? 'All Users' : u],
         ['Total Income', tInc],
         ['Total Expense', tExp],
         ['Net Balance', tInc - tExp],
@@ -682,7 +839,8 @@
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(yrRows), 'Yearly Summary');
 
-      XLSX.writeFile(wb, `Yearly_Statement_${yr}.xlsx`);
+      const suffix = u === 'ALL' ? 'All' : u;
+      XLSX.writeFile(wb, `Yearly_Statement_${yr}_${suffix}.xlsx`);
     }
 
     function switchTab(t) {
