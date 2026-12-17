@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Expenses" />
   <meta name="theme-color" content="#4f46e5" />
-  <title>Family Daily Expenses</title>
+  <title>Family Expense Tracker</title>
 
   <!-- Standard Favicon (SVG) -->
   <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Crect x='22' y='28' width='56' height='44' rx='8' fill='none' stroke='%23ffffff' stroke-width='6'/%3E%3Cpath d='M58 44h20v12H58a6 6 0 0 1 0-12z' fill='%23ffffff'/%3E%3Ccircle cx='60' cy='50' r='2.5' fill='%234f46e5'/%3E%3C/svg%3E" />
@@ -77,12 +77,12 @@
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-white rounded-3xl shadow-lg p-6 border border-slate-100">
       <div class="flex justify-end mb-2">
-        <button onclick="toggleLang()" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnLogin">MM | EN</button>
+        <button onclick="toggleLang()" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnLogin">EN | MM</button>
       </div>
       <div class="text-center mb-6">
         <div class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3 shadow">💰</div>
-        <h1 class="text-xl font-bold text-slate-900" data-i18n="appTitle">မိသားစု ဝင်ငွေ/ထွက်ငွေ</h1>
-        <p class="text-xs text-slate-500 mt-1" data-i18n="loginSub">User ID နှင့် Password ဖြင့် ဝင်ရောက်ပါ</p>
+        <h1 class="text-xl font-bold text-slate-900" data-i18n="appTitle">Family Expense Tracker</h1>
+        <p class="text-xs text-slate-500 mt-1" data-i18n="loginSub">Sign in with User ID and Password</p>
       </div>
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <div>
@@ -94,7 +94,7 @@
           <input id="loginPass" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
         </div>
         <p id="loginError" class="text-xs text-rose-500 hidden"></p>
-        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow transition" data-i18n="loginBtn">Login ဝင်မည်</button>
+        <button type="submit" id="loginSubmitBtn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow transition" data-i18n="loginBtn">Sign In</button>
       </form>
       <div class="mt-5 pt-4 border-t border-slate-100 text-center">
         <button onclick="openConfigModal()" class="text-xs text-slate-500 underline">⚙️ Supabase Settings</button>
@@ -107,13 +107,13 @@
     <!-- Top Header -->
     <header class="bg-white sticky top-0 z-20 px-4 py-3 border-b border-slate-100 flex items-center justify-between no-print">
       <div>
-        <h2 class="font-bold text-slate-900 text-base" data-i18n="appTitle">မိသားစု ဝင်ငွေ/ထွက်ငွေ</h2>
+        <h2 class="font-bold text-slate-900 text-base" data-i18n="appTitle">Family Expense Tracker</h2>
         <p class="text-[11px] text-slate-500">👤 <span id="currentUserLabel"></span> <span id="syncDot" class="ml-1 inline-block w-2 h-2 rounded-full bg-emerald-400" title="Synced"></span></p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick="manualRefresh()" class="text-xs font-semibold px-2 py-1 rounded-full bg-slate-100 text-slate-600" title="Refresh">↻</button>
-        <button onclick="toggleLang()" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnApp">MM</button>
-        <button onclick="logout()" class="text-xs text-rose-600 font-medium px-2 py-1" data-i18n="logout">ထွက်မည်</button>
+        <button onclick="toggleLang()" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnApp">EN</button>
+        <button onclick="logout()" class="text-xs text-rose-600 font-medium px-2 py-1" data-i18n="logout">Logout</button>
       </div>
     </header>
 
@@ -121,17 +121,17 @@
     <main id="tab-home" class="p-4 space-y-4">
       <div class="bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-3xl p-5 shadow-md">
         <div class="flex justify-between items-center mb-1">
-          <span class="text-xs opacity-80" data-i18n="netBalance">လက်ကျန်ငွေ (Net Balance)</span>
+          <span class="text-xs opacity-80" data-i18n="netBalance">Net Balance</span>
           <input id="homeMonth" type="month" onchange="renderAll()" class="text-xs bg-white/20 text-white rounded-lg px-2 py-1 outline-none" />
         </div>
         <div class="text-2xl font-bold mb-4"><span id="netBal">0</span> <span class="text-xs font-normal opacity-80">MMK</span></div>
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-white/15 rounded-2xl p-3">
-            <div class="text-[11px] opacity-80" data-i18n="income">ဝင်ငွေ ↑</div>
+            <div class="text-[11px] opacity-80" data-i18n="income">Income ↑</div>
             <div class="font-semibold text-sm text-emerald-200" id="totalInc">0</div>
           </div>
           <div class="bg-white/15 rounded-2xl p-3">
-            <div class="text-[11px] opacity-80" data-i18n="expense">ထွက်ငွေ ↓</div>
+            <div class="text-[11px] opacity-80" data-i18n="expense">Expense ↓</div>
             <div class="font-semibold text-sm text-rose-200" id="totalExp">0</div>
           </div>
         </div>
@@ -159,18 +159,18 @@
     <main id="tab-add" class="p-4 hidden">
       <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
         <div class="flex justify-between items-center">
-          <h3 class="font-bold text-slate-900" id="formTitle" data-i18n="addEntry">စာရင်းအသစ် သွင်းမည်</h3>
+          <h3 class="font-bold text-slate-900" id="formTitle" data-i18n="addEntry">New Transaction</h3>
           <button type="button" id="cancelEditBtn" onclick="cancelEdit()" class="hidden text-xs text-rose-500 font-semibold">Cancel Edit</button>
         </div>
         <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-          <button type="button" onclick="setType('expense')" id="btnTypeExp" class="py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white" data-i18n="expense">ထွက်ငွေ</button>
-          <button type="button" onclick="setType('income')" id="btnTypeInc" class="py-2 rounded-lg text-xs font-semibold text-slate-600" data-i18n="income">ဝင်ငွေ</button>
+          <button type="button" onclick="setType('expense')" id="btnTypeExp" class="py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white" data-i18n="expense">Expense ↓</button>
+          <button type="button" onclick="setType('income')" id="btnTypeInc" class="py-2 rounded-lg text-xs font-semibold text-slate-600" data-i18n="income">Income ↑</button>
         </div>
 
         <div class="bg-indigo-50 p-3 rounded-2xl space-y-2">
-          <label class="text-[11px] font-semibold text-indigo-700" data-i18n="quickParseLabel">⚡ Smart Quick Text</label>
+          <label class="text-[11px] font-semibold text-indigo-700" data-i18n="quickParseLabel">⚡ Smart Quick Text (e.g. coffee 3500 kpay)</label>
           <div class="flex gap-2">
-            <input id="quickText" type="text" placeholder="ကော်ဖီ 3500 kpay" class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 text-xs outline-none bg-white" />
+            <input id="quickText" type="text" placeholder="coffee 3500 kpay" class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 text-xs outline-none bg-white" />
             <button type="button" onclick="parseQuickText()" class="px-3 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl">Parse</button>
           </div>
         </div>
@@ -179,20 +179,20 @@
           <input type="hidden" id="editId" value="" />
           <input type="hidden" id="txType" value="expense" />
           <div>
-            <label class="text-xs text-slate-600" data-i18n="amount">ငွေပမာဏ (MMK)</label>
+            <label class="text-xs text-slate-600" data-i18n="amount">Amount (MMK)</label>
             <input id="txAmount" type="number" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
           </div>
           <div>
-            <label class="text-xs text-slate-600" data-i18n="note">အကြောင်းအရာ / Note</label>
+            <label class="text-xs text-slate-600" data-i18n="note">Note</label>
             <input id="txNote" oninput="autoCatFromNote()" type="text" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="text-xs text-slate-600" data-i18n="category">အမျိုးအစား</label>
+              <label class="text-xs text-slate-600" data-i18n="category">Category</label>
               <select id="txCat" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white"></select>
             </div>
             <div>
-              <label class="text-xs text-slate-600" data-i18n="payment">ပေးချေမှု</label>
+              <label class="text-xs text-slate-600" data-i18n="payment">Payment Method</label>
               <select id="txPay" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white">
                 <option>Cash</option>
                 <option>KBZPay</option>
@@ -205,10 +205,10 @@
             </div>
           </div>
           <div>
-            <label class="text-xs text-slate-600" data-i18n="date">ရက်စွဲ</label>
+            <label class="text-xs text-slate-600" data-i18n="date">Date</label>
             <input id="txDate" type="date" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
           </div>
-          <button type="submit" id="saveSubmitBtn" class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow" data-i18n="saveBtn">Save သိမ်းမည်</button>
+          <button type="submit" id="saveSubmitBtn" class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow" data-i18n="saveBtn">Save Entry</button>
         </form>
       </div>
     </main>
@@ -218,7 +218,7 @@
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4 print-card">
         <div class="flex justify-between items-start gap-2">
           <div>
-            <h3 class="font-bold text-slate-900" data-i18n="monthlyTitle">လချုပ်စာရင်း</h3>
+            <h3 class="font-bold text-slate-900" data-i18n="monthlyTitle">Monthly Statement</h3>
             <p class="text-[11px] text-slate-500" id="monthlySubtitle"></p>
             <select id="monthlyUserFilter" onchange="syncUserFilter(this.value)" class="mt-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] outline-none no-print">
               <option value="ALL">All Users</option>
@@ -232,7 +232,7 @@
 
         <!-- Selective Print Checkboxes -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 no-print">
-          <div class="text-[10px] font-bold text-slate-500 mb-1.5">🖨 Print / PDF တွင် ပါဝင်မည့် အပိုင်းများ ရွေးပါ:</div>
+          <div class="text-[10px] font-bold text-slate-500 mb-1.5">🖨 Select sections to include in Print / PDF:</div>
           <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
             <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintChart" checked /> Chart</label>
             <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCards" checked /> Summary Cards</label>
@@ -285,7 +285,7 @@
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4 print-card">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">နှစ်ချုပ်စာရင်း</h3>
+            <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">Yearly Summary</h3>
             <p class="text-[11px] text-slate-500" id="yearlySubtitle"></p>
           </div>
           <div class="flex gap-1.5 items-center no-print">
@@ -328,7 +328,7 @@
     <main id="tab-settings" class="p-4 hidden space-y-4">
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
         <div class="flex justify-between items-center">
-          <h3 class="font-bold text-slate-900 text-sm" data-i18n="rulesTitle">အလိုလို အမျိုးအစားခွဲ Rules</h3>
+          <h3 class="font-bold text-slate-900 text-sm" data-i18n="rulesTitle">Auto-Categorize Rules</h3>
           <button type="button" id="cancelRuleEditBtn" onclick="cancelRuleEdit()" class="hidden text-[11px] text-rose-500 font-semibold">Cancel</button>
         </div>
         <form onsubmit="saveRule(event)" class="flex gap-2">
@@ -340,17 +340,17 @@
         <div id="rulesList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto"></div>
       </div>
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
-        <button onclick="openConfigModal()" class="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-xl text-xs">⚙️ Supabase URL & Key ပြင်မည်</button>
+        <button onclick="openConfigModal()" class="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-xl text-xs">⚙️ Edit Supabase URL & Key</button>
       </div>
     </main>
 
     <!-- BOTTOM NAV -->
     <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 flex justify-around py-2 z-30 no-print">
-      <button onclick="switchTab('home')" class="flex flex-col items-center text-[10px] text-indigo-600" id="nav-home"><span>🏠</span><span data-i18n="navHome">ပင်မ</span></button>
-      <button onclick="switchTab('monthly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-monthly"><span>📊</span><span data-i18n="navMonthly">လချုပ်</span></button>
+      <button onclick="switchTab('home')" class="flex flex-col items-center text-[10px] text-indigo-600" id="nav-home"><span>🏠</span><span data-i18n="navHome">Home</span></button>
+      <button onclick="switchTab('monthly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-monthly"><span>📊</span><span data-i18n="navMonthly">Monthly</span></button>
       <button onclick="openAddTab()" class="-mt-5 w-12 h-12 rounded-full bg-indigo-600 text-white text-2xl shadow-lg flex items-center justify-center">+</button>
-      <button onclick="switchTab('yearly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-yearly"><span>📅</span><span data-i18n="navYearly">နှစ်ချုပ်</span></button>
-      <button onclick="switchTab('settings')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-settings"><span>⚙️</span><span data-i18n="navSettings">ဆက်တင်</span></button>
+      <button onclick="switchTab('yearly')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-yearly"><span>📅</span><span data-i18n="navYearly">Yearly</span></button>
+      <button onclick="switchTab('settings')" class="flex flex-col items-center text-[10px] text-slate-500" id="nav-settings"><span>⚙️</span><span data-i18n="navSettings">Settings</span></button>
     </nav>
   </div>
 
@@ -373,7 +373,7 @@
     let sb = (SUPABASE_URL && SUPABASE_KEY) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
     let currentUser = null;
-    let lang = localStorage.getItem('app_lang') || 'mm';
+    let lang = localStorage.getItem('app_lang') || 'en';
     let expenses = [];
     let rules = [];
     let openDates = {};
@@ -387,3 +387,805 @@
       'Kitchen & Groceries',
       'Food & Dining',
       'Allowance (Kids)',
+      'Home Maintenance',
+      'Farm & Garden',
+      'Bills & Utilities',
+      'Transport',
+      'Shopping',
+      'Education',
+      'Gifts & Donations',
+      'Health',
+      'Other Expense'
+    ];
+    const incomeCategories = ['Salary', 'Other Income'];
+    const allCategories = [...expenseCategories, ...incomeCategories];
+
+    const defaultKeywordRules = [
+      { keyword: 'meter', category: 'Bills & Utilities' },
+      { keyword: 'yesc', category: 'Bills & Utilities' },
+      { keyword: 'မီတာ', category: 'Bills & Utilities' },
+      { keyword: 'internet', category: 'Bills & Utilities' },
+      { keyword: 'wifi', category: 'Bills & Utilities' },
+      { keyword: 'top up', category: 'Bills & Utilities' },
+      { keyword: 'bill', category: 'Bills & Utilities' },
+      { keyword: 'gas', category: 'Bills & Utilities' },
+      { keyword: 'water', category: 'Bills & Utilities' },
+      { keyword: 'ရေဖိုး', category: 'Bills & Utilities' },
+      { keyword: 'rent', category: 'Bills & Utilities' },
+      { keyword: 'အိမ်လခ', category: 'Bills & Utilities' },
+      { keyword: 'phone', category: 'Bills & Utilities' },
+      { keyword: 'ဖုန်း', category: 'Bills & Utilities' },
+      { keyword: 'kitchen', category: 'Kitchen & Groceries' },
+      { keyword: 'ဈေး', category: 'Kitchen & Groceries' },
+      { keyword: 'မီးဖိုချောင်', category: 'Kitchen & Groceries' },
+      { keyword: 'grocer', category: 'Kitchen & Groceries' },
+      { keyword: 'vegetable', category: 'Kitchen & Groceries' },
+      { keyword: 'tip', category: 'Allowance (Kids)' },
+      { keyword: 'allowance', category: 'Allowance (Kids)' },
+      { keyword: 'မုန့်ဖိုး', category: 'Allowance (Kids)' },
+      { keyword: 'repair', category: 'Home Maintenance' },
+      { keyword: 'maintenance', category: 'Home Maintenance' },
+      { keyword: 'ပြင်ဆင်', category: 'Home Maintenance' },
+      { keyword: 'mango', category: 'Farm & Garden' },
+      { keyword: 'farm', category: 'Farm & Garden' },
+      { keyword: 'garden', category: 'Farm & Garden' },
+      { keyword: 'ခြံ', category: 'Farm & Garden' },
+      { keyword: 'သရက်', category: 'Farm & Garden' },
+      { keyword: 'tuition', category: 'Education' },
+      { keyword: 'school', category: 'Education' },
+      { keyword: 'ကျူရှင်', category: 'Education' },
+      { keyword: 'ကျောင်း', category: 'Education' },
+      { keyword: 'present', category: 'Gifts & Donations' },
+      { keyword: 'birthday', category: 'Gifts & Donations' },
+      { keyword: 'gift', category: 'Gifts & Donations' },
+      { keyword: 'donation', category: 'Gifts & Donations' },
+      { keyword: 'လက်ဆောင်', category: 'Gifts & Donations' },
+      { keyword: 'အလှူ', category: 'Gifts & Donations' },
+      { keyword: 'breakfast', category: 'Food & Dining' },
+      { keyword: 'break fast', category: 'Food & Dining' },
+      { keyword: 'food panda', category: 'Food & Dining' },
+      { keyword: 'lunch', category: 'Food & Dining' },
+      { keyword: 'dinner', category: 'Food & Dining' },
+      { keyword: 'coffee', category: 'Food & Dining' },
+      { keyword: 'ကော်ဖီ', category: 'Food & Dining' },
+      { keyword: 'tea', category: 'Food & Dining' },
+      { keyword: 'လက်ဖက်ရည်', category: 'Food & Dining' },
+      { keyword: 'grab', category: 'Transport' },
+      { keyword: 'taxi', category: 'Transport' },
+      { keyword: 'bus', category: 'Transport' },
+      { keyword: 'fuel', category: 'Transport' },
+      { keyword: 'petrol', category: 'Transport' },
+      { keyword: 'ဆီ', category: 'Transport' },
+      { keyword: 'city mart', category: 'Shopping' },
+      { keyword: 'shop', category: 'Shopping' },
+      { keyword: 'steel', category: 'Shopping' },
+      { keyword: 'medicine', category: 'Health' },
+      { keyword: 'clinic', category: 'Health' },
+      { keyword: 'hospital', category: 'Health' },
+      { keyword: 'ဆေး', category: 'Health' },
+      { keyword: 'salary', category: 'Salary' },
+      { keyword: 'လစာ', category: 'Salary' },
+      { keyword: 'interest', category: 'Other Income' },
+      { keyword: 'bonus', category: 'Other Income' },
+      { keyword: 'sell', category: 'Other Income' }
+    ];
+
+    function populateRuleCategories() {
+      const el = document.getElementById('ruleCat');
+      if (el) el.innerHTML = allCategories.map(c => `<option>${c}</option>`).join('');
+    }
+
+    function populateTxCategories(type, selected = null) {
+      const list = type === 'income' ? incomeCategories : expenseCategories;
+      const el = document.getElementById('txCat');
+      if (!el) return;
+      el.innerHTML = list.map(c => `<option>${c}</option>`).join('');
+      if (selected && list.includes(selected)) {
+        el.value = selected;
+      } else if (selected && !list.includes(selected)) {
+        const opt = document.createElement('option');
+        opt.textContent = selected;
+        el.appendChild(opt);
+        el.value = selected;
+      }
+    }
+
+    function getUserDisplayName(u) {
+      if (!u) return '';
+      const low = String(u).toLowerCase();
+      if (low.includes('shein')) return 'Shein';
+      if (low.includes('suthae') || low === 'su') return 'Su';
+      if (low.includes('chue')) return 'Chue';
+      return u;
+    }
+
+    const dict = {
+      mm: {
+        appTitle: 'မိသားစု ဝင်ငွေ/ထွက်ငွေ', loginSub: 'User ID နှင့် Password ဖြင့် ဝင်ရောက်ပါ',
+        userId: 'User ID / Email', password: 'Password', loginBtn: 'Login ဝင်မည်', logout: 'ထွက်မည်',
+        netBalance: 'လက်ကျန်ငွေ (Net Balance)', income: 'ဝင်ငွေ ↑', expense: 'ထွက်ငွေ ↓',
+        addEntry: 'စာရင်းအသစ် သွင်းမည်', editEntry: 'စာရင်း ပြင်ဆင်မည်',
+        quickParseLabel: '⚡ Smart Quick Text (ဥပမာ: ကော်ဖီ 3500 kpay)',
+        amount: 'ငွေပမာဏ (MMK)', note: 'အကြောင်းအရာ / Note', category: 'အမျိုးအစား',
+        payment: 'ပေးချေမှု', date: 'ရက်စွဲ', saveBtn: 'Save သိမ်းမည်', updateBtn: 'Update ပြင်မည်',
+        monthlyTitle: 'လချုပ်စာရင်း', yearlyTitle: 'နှစ်ချုပ်စာရင်း', rulesTitle: 'အလိုလို အမျိုးအစားခွဲ Rules',
+        navHome: 'ပင်မ', navMonthly: 'လချုပ်', navYearly: 'နှစ်ချုပ်', navSettings: 'ဆက်တင်'
+      },
+      en: {
+        appTitle: 'Family Expense Tracker', loginSub: 'Sign in with User ID and Password',
+        userId: 'User ID / Email', password: 'Password', loginBtn: 'Sign In', logout: 'Logout',
+        netBalance: 'Net Balance', income: 'Income ↑', expense: 'Expense ↓',
+        addEntry: 'New Transaction', editEntry: 'Edit Transaction',
+        quickParseLabel: '⚡ Smart Quick Text (e.g. coffee 3500 kpay)',
+        amount: 'Amount (MMK)', note: 'Note', category: 'Category',
+        payment: 'Payment Method', date: 'Date', saveBtn: 'Save Entry', updateBtn: 'Update Entry',
+        monthlyTitle: 'Monthly Statement', yearlyTitle: 'Yearly Summary', rulesTitle: 'Auto-Categorize Rules',
+        navHome: 'Home', navMonthly: 'Monthly', navYearly: 'Yearly', navSettings: 'Settings'
+      }
+    };
+
+    function setSyncStatus(syncing) {
+      const dot = document.getElementById('syncDot');
+      if (dot) dot.className = syncing ? 'ml-1 inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse' : 'ml-1 inline-block w-2 h-2 rounded-full bg-emerald-400';
+    }
+
+    function applyLang() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[lang][k]) el.textContent = dict[lang][k];
+      });
+      const isEditing = !!document.getElementById('editId').value;
+      document.getElementById('formTitle').textContent = isEditing ? dict[lang].editEntry : dict[lang].addEntry;
+      document.getElementById('saveSubmitBtn').textContent = isEditing ? dict[lang].updateBtn : dict[lang].saveBtn;
+      document.getElementById('langBtnLogin').textContent = lang === 'mm' ? 'MM | EN' : 'EN | MM';
+      document.getElementById('langBtnApp').textContent = lang.toUpperCase();
+    }
+
+    function toggleLang() {
+      lang = lang === 'mm' ? 'en' : 'mm';
+      localStorage.setItem('app_lang', lang);
+      applyLang();
+    }
+
+    function openConfigModal() {
+      document.getElementById('cfgUrl').value = SUPABASE_URL;
+      document.getElementById('cfgKey').value = SUPABASE_KEY;
+      document.getElementById('configModal').classList.replace('hidden', 'flex');
+    }
+    function closeConfigModal() { document.getElementById('configModal').classList.replace('flex', 'hidden'); }
+    function saveConfig() {
+      SUPABASE_URL = document.getElementById('cfgUrl').value.trim();
+      SUPABASE_KEY = document.getElementById('cfgKey').value.trim();
+      localStorage.setItem('sb_url', SUPABASE_URL);
+      localStorage.setItem('sb_key', SUPABASE_KEY);
+      if (SUPABASE_URL && SUPABASE_KEY) sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      closeConfigModal();
+      alert('Saved!');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      if (!sb) return openConfigModal();
+
+      const btn = document.getElementById('loginSubmitBtn');
+      const oldText = btn.textContent;
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+
+      try {
+        const uid = document.getElementById('loginUser').value.trim().toLowerCase();
+        const pass = document.getElementById('loginPass').value;
+        const email = uid.includes('@') ? uid : `${uid}@family.local`;
+        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) {
+          errEl.textContent = error.message;
+          errEl.classList.remove('hidden');
+          btn.textContent = oldText;
+          btn.disabled = false;
+          return;
+        }
+        currentUser = uid.split('@')[0];
+        showApp();
+      } catch (err) {
+        errEl.textContent = err.message || 'Login failed. Please check connection.';
+        errEl.classList.remove('hidden');
+        btn.textContent = oldText;
+        btn.disabled = false;
+      }
+    }
+
+    async function logout() {
+      if (realtimeSub) sb.removeChannel(realtimeSub);
+      if (sb) await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function showApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('currentUserLabel').textContent = getUserDisplayName(currentUser);
+      const now = new Date();
+      document.getElementById('homeMonth').value = now.toISOString().slice(0, 7);
+      document.getElementById('txDate').value = now.toISOString().slice(0, 10);
+      document.getElementById('yearPicker').value = now.getFullYear();
+
+      populateRuleCategories();
+      populateTxCategories('expense');
+
+      try {
+        const cExp = localStorage.getItem('cache_expenses');
+        const cRules = localStorage.getItem('cache_rules');
+        if (cExp) expenses = JSON.parse(cExp);
+        if (cRules) rules = JSON.parse(cRules);
+        updateUsersDropdown();
+        renderAll();
+      } catch (e) {}
+
+      await loadData();
+      setupRealtime();
+    }
+
+    function setupRealtime() {
+      if (!sb || realtimeSub) return;
+      realtimeSub = sb.channel('expenses-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => loadData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'category_rules' }, () => loadData())
+        .subscribe();
+    }
+
+    async function manualRefresh() {
+      setSyncStatus(true);
+      await loadData();
+      setSyncStatus(false);
+    }
+
+    async function loadData() {
+      if (!sb) return;
+      setSyncStatus(true);
+      const [expRes, ruleRes] = await Promise.all([
+        sb.from('expenses').select('*').order('tx_date', { ascending: false }).order('created_at', { ascending: false }),
+        sb.from('category_rules').select('*').order('keyword')
+      ]);
+      if (expRes.data) {
+        expenses = expRes.data;
+        localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+      }
+      if (ruleRes.data) {
+        rules = ruleRes.data;
+        localStorage.setItem('cache_rules', JSON.stringify(rules));
+      }
+      updateUsersDropdown();
+      renderAll();
+      setSyncStatus(false);
+    }
+
+    function updateUsersDropdown() {
+      const sel = document.getElementById('userFilter');
+      const prev = (sel && sel.value) || 'ALL';
+      const users = [...new Set([...baseUsers, ...expenses.map(x => x.entered_by).filter(Boolean)])];
+      const optionsHtml = `<option value="ALL">All Users</option>` + users.map(u => `<option value="${u}">${getUserDisplayName(u)}</option>`).join('');
+
+      ['userFilter', 'monthlyUserFilter', 'yearlyUserFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = el.value || prev;
+        el.innerHTML = optionsHtml;
+        if ([...el.options].some(o => o.value === cur)) el.value = cur;
+      });
+    }
+
+    function syncUserFilter(val) {
+      ['userFilter', 'monthlyUserFilter', 'yearlyUserFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      renderAll();
+    }
+
+    function setTypeFilter(t) {
+      currentTypeFilter = t;
+      document.getElementById('tf-ALL').className = t === 'ALL'
+        ? 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600';
+      document.getElementById('tf-income').className = t === 'income'
+        ? 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-emerald-600';
+      document.getElementById('tf-expense').className = t === 'expense'
+        ? 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-rose-600';
+      renderHome();
+    }
+
+    function setType(t, keepCat = null) {
+      document.getElementById('txType').value = t;
+      document.getElementById('btnTypeExp').className = t === 'expense' ? 'py-2 rounded-lg text-xs font-semibold bg-rose-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+      document.getElementById('btnTypeInc').className = t === 'income' ? 'py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+      populateTxCategories(t, keepCat);
+    }
+
+    function openAddTab() {
+      cancelEdit(false);
+      switchTab('add');
+    }
+
+    function startEdit(id) {
+      const item = expenses.find(x => String(x.id) === String(id));
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      setType(item.type, item.category);
+      document.getElementById('txAmount').value = item.amount;
+      document.getElementById('txNote').value = item.note;
+      document.getElementById('txPay').value = item.payment_method;
+      document.getElementById('txDate').value = item.tx_date;
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('formTitle').textContent = dict[lang].editEntry;
+      document.getElementById('saveSubmitBtn').textContent = dict[lang].updateBtn;
+      switchTab('add');
+    }
+
+    function cancelEdit(goHome = true) {
+      document.getElementById('editId').value = '';
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      document.getElementById('quickText').value = '';
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      setType('expense');
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('formTitle').textContent = dict[lang].addEntry;
+      document.getElementById('saveSubmitBtn').textContent = dict[lang].saveBtn;
+      if (goHome) switchTab('home');
+    }
+
+    function autoCatFromNote() {
+      const note = document.getElementById('txNote').value.toLowerCase();
+      if (!note) return;
+      const combinedRules = [...rules, ...defaultKeywordRules];
+      for (const r of combinedRules) {
+        if (note.includes(r.keyword.toLowerCase())) {
+          const isInc = incomeCategories.includes(r.category);
+          setType(isInc ? 'income' : 'expense', r.category);
+          break;
+        }
+      }
+    }
+
+    function parseQuickText() {
+      const txt = document.getElementById('quickText').value.trim();
+      const num = txt.match(/\d+/);
+      if (num) document.getElementById('txAmount').value = num[0];
+      const low = txt.toLowerCase();
+      if (low.includes('kpay') || low.includes('kbz')) document.getElementById('txPay').value = 'KBZPay';
+      else if (low.includes('aya')) document.getElementById('txPay').value = 'AYA Pay';
+      else if (low.includes('cb')) document.getElementById('txPay').value = 'CB Pay';
+      else if (low.includes('uab')) document.getElementById('txPay').value = 'uabpay';
+      else if (low.includes('wave')) document.getElementById('txPay').value = 'WavePay';
+      else if (low.includes('bank')) document.getElementById('txPay').value = 'Banking';
+      document.getElementById('txNote').value = txt.replace(/\d+/g, '').replace(/(kpay|kbz|aya|ayapay|cb|cbpay|uab|uabpay|wave|bank)/gi, '').trim() || txt;
+      autoCatFromNote();
+    }
+
+    async function saveTx(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const row = {
+        tx_date: document.getElementById('txDate').value,
+        type: document.getElementById('txType').value,
+        amount: Number(document.getElementById('txAmount').value),
+        note: document.getElementById('txNote').value.trim(),
+        category: document.getElementById('txCat').value,
+        payment_method: document.getElementById('txPay').value,
+        entered_by: currentUser
+      };
+      openDates[row.tx_date] = true;
+
+      setSyncStatus(true);
+      if (editId) {
+        const idx = expenses.findIndex(x => String(x.id) === String(editId));
+        if (idx !== -1) expenses[idx] = { ...expenses[idx], ...row };
+        localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+        cancelEdit(true);
+        renderAll();
+
+        const { error } = await sb.from('expenses').update(row).eq('id', editId);
+        if (error) { alert(error.message); await loadData(); }
+      } else {
+        const tempId = 'temp_' + Date.now();
+        expenses.unshift({ id: tempId, ...row, created_at: new Date().toISOString() });
+        localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+        cancelEdit(true);
+        renderAll();
+
+        const { data, error } = await sb.from('expenses').insert([row]).select();
+        if (error) {
+          alert(error.message);
+          expenses = expenses.filter(x => x.id !== tempId);
+          renderAll();
+        } else if (data && data[0]) {
+          const i = expenses.findIndex(x => x.id === tempId);
+          if (i !== -1) expenses[i] = data[0];
+          localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+        }
+      }
+      setSyncStatus(false);
+    }
+
+    async function deleteTx(id) {
+      if (!confirm('Delete this entry?')) return;
+      const prev = [...expenses];
+      expenses = expenses.filter(x => String(x.id) !== String(id));
+      localStorage.setItem('cache_expenses', JSON.stringify(expenses));
+      renderAll();
+
+      setSyncStatus(true);
+      const { error } = await sb.from('expenses').delete().eq('id', id);
+      if (error) {
+        alert(error.message);
+        expenses = prev;
+        renderAll();
+      }
+      setSyncStatus(false);
+    }
+
+    function startEditRule(id) {
+      const r = rules.find(x => String(x.id) === String(id));
+      if (!r) return;
+      document.getElementById('editRuleId').value = r.id;
+      document.getElementById('ruleKey').value = r.keyword;
+      populateRuleCategories();
+      document.getElementById('ruleCat').value = r.category;
+      document.getElementById('saveRuleBtn').textContent = 'Save';
+      document.getElementById('cancelRuleEditBtn').classList.remove('hidden');
+      document.getElementById('ruleKey').focus();
+    }
+
+    function cancelRuleEdit() {
+      document.getElementById('editRuleId').value = '';
+      document.getElementById('ruleKey').value = '';
+      document.getElementById('saveRuleBtn').textContent = '+';
+      document.getElementById('cancelRuleEditBtn').classList.add('hidden');
+    }
+
+    async function saveRule(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editRuleId').value;
+      const keyword = document.getElementById('ruleKey').value.trim();
+      const category = document.getElementById('ruleCat').value;
+      setSyncStatus(true);
+      if (editId) {
+        const { error } = await sb.from('category_rules').update({ keyword, category }).eq('id', editId);
+        if (error) { setSyncStatus(false); return alert(error.message); }
+      } else {
+        const { error } = await sb.from('category_rules').insert([{ keyword, category }]);
+        if (error) { setSyncStatus(false); return alert(error.message); }
+      }
+      cancelRuleEdit();
+      await loadData();
+      setSyncStatus(false);
+    }
+
+    async function deleteRule(id) {
+      if (!confirm('Delete this rule?')) return;
+      await sb.from('category_rules').delete().eq('id', id);
+      await loadData();
+    }
+
+    function toggleDateGroup(d) {
+      openDates[d] = !openDates[d];
+      renderHome();
+    }
+
+    function getFilteredMonthData() {
+      const m = document.getElementById('homeMonth').value;
+      const u = document.getElementById('userFilter').value;
+      return expenses.filter(x => x.tx_date.startsWith(m) && (u === 'ALL' || x.entered_by === u));
+    }
+
+    function sortAscByDate(arr) {
+      return [...arr].sort((a, b) => a.tx_date.localeCompare(b.tx_date) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    }
+
+    function printSelectedSections() {
+      const map = {
+        'chkPrintChart': 'sec-m-chart',
+        'chkPrintCards': 'sec-m-cards',
+        'chkPrintCat': 'sec-m-cat',
+        'chkPrintTable': 'sec-m-table'
+      };
+      Object.entries(map).forEach(([chkId, secId]) => {
+        const checked = document.getElementById(chkId).checked;
+        document.getElementById(secId).classList.toggle('print-hide', !checked);
+      });
+      window.print();
+    }
+
+    function renderHome() {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      const data = getFilteredMonthData();
+      const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+      const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+      document.getElementById('totalInc').textContent = inc.toLocaleString();
+      document.getElementById('totalExp').textContent = exp.toLocaleString();
+      document.getElementById('netBal').textContent = (inc - exp).toLocaleString();
+
+      const filtered = data.filter(x =>
+        (currentTypeFilter === 'ALL' || x.type === currentTypeFilter) &&
+        (x.note.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))
+      );
+      if (!filtered.length) {
+        document.getElementById('txList').innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(x => {
+        if (!groups[x.tx_date]) groups[x.tx_date] = [];
+        groups[x.tx_date].push(x);
+      });
+      const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      if (Object.keys(openDates).length === 0 && sortedDates.length > 0) {
+        openDates[sortedDates[0]] = true;
+      }
+
+      document.getElementById('txList').innerHTML = sortedDates.map(d => {
+        const items = groups[d];
+        const dInc = items.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+        const dExp = items.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+        const isOpen = !!openDates[d] || q.length > 0 || currentTypeFilter !== 'ALL';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <button onclick="toggleDateGroup('${d}')" class="w-full px-3 py-2.5 flex justify-between items-center bg-slate-50/70 hover:bg-slate-100 transition text-left">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-slate-400">${isOpen ? '▼' : '▶'}</span>
+                <span class="text-xs font-bold text-slate-700">${d}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600">${items.length}</span>
+              </div>
+              <div class="text-[11px] font-semibold flex gap-2">
+                ${dInc > 0 ? `<span class="text-emerald-600">+${dInc.toLocaleString()}</span>` : ''}
+                ${dExp > 0 ? `<span class="text-rose-600">-${dExp.toLocaleString()}</span>` : ''}
+              </div>
+            </button>
+            <div class="${isOpen ? 'block' : 'hidden'} divide-y divide-slate-100">
+              ${items.map((x, idx) => `
+                <div class="p-3 flex justify-between items-center">
+                  <div class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <div>
+                      <div class="text-xs font-semibold text-slate-800">${x.note} <span class="text-[9px] font-normal px-1.5 py-0.5 bg-slate-100 rounded-md">${x.category}</span></div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">${x.payment_method} • ${getUserDisplayName(x.entered_by)}</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs font-bold ${x.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${x.type === 'income' ? '+' : '-'}${Number(x.amount).toLocaleString()}</div>
+                    <div class="flex justify-end gap-2 mt-0.5 no-print">
+                      <button onclick="startEdit('${x.id}')" class="text-[10px] font-medium text-indigo-600 hover:underline">Edit</button>
+                      <button onclick="deleteTx('${x.id}')" class="text-[10px] text-slate-400 hover:text-rose-500">Delete</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMonthly() {
+      const m = document.getElementById('homeMonth').value;
+      const u = document.getElementById('userFilter').value;
+      document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
+      const allData = sortAscByDate(getFilteredMonthData());
+      const inc = allData.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+      const exp = allData.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+      document.getElementById('mInc').textContent = inc.toLocaleString();
+      document.getElementById('mExp').textContent = exp.toLocaleString();
+      document.getElementById('mBal').textContent = (inc - exp).toLocaleString();
+
+      const expData = allData.filter(x => x.type === 'expense');
+      const map = {};
+      expData.forEach(x => map[x.category] = (map[x.category] || 0) + Number(x.amount));
+      const labels = Object.keys(map), values = Object.values(map);
+      if (mChart) mChart.destroy();
+      mChart = new Chart(document.getElementById('monthlyChart'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: values, backgroundColor: ['#6366f1','#f43f5e','#10b981','#f59e0b','#06b6d4','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16','#64748b','#a855f7'] }] }
+      });
+      document.getElementById('monthlyBreakdown').innerHTML = labels.map((l, i) =>
+        `<div class="flex justify-between p-2 bg-slate-50 rounded-lg"><span>${i + 1}. ${l}</span><span class="font-semibold">${values[i].toLocaleString()} MMK</span></div>`
+      ).join('') || `<p class="text-slate-400 text-center">No expenses</p>`;
+
+      document.getElementById('monthlyTableBody').innerHTML = allData.map((x, idx) => `
+        <tr>
+          <td class="p-1.5 border border-slate-300 text-center font-medium text-slate-500">${idx + 1}</td>
+          <td class="p-1.5 border border-slate-300 whitespace-nowrap">${x.tx_date}</td>
+          <td class="p-1.5 border border-slate-300"><div class="font-medium">${x.note}</div><div class="text-[9px] text-slate-500">${x.category} • ${x.payment_method} • ${getUserDisplayName(x.entered_by)}</div></td>
+          <td class="p-1.5 border border-slate-300 text-right font-semibold text-emerald-700">${x.type==='income' ? Number(x.amount).toLocaleString() : '-'}</td>
+          <td class="p-1.5 border border-slate-300 text-right font-semibold text-rose-700">${x.type==='expense' ? Number(x.amount).toLocaleString() : '-'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('monthlyTableFoot').innerHTML = `
+        <tr class="bg-slate-100 font-bold print-total-row">
+          <td colspan="3" class="p-1.5 border border-slate-300 text-right">TOTAL</td>
+          <td class="p-1.5 border border-slate-300 text-right text-emerald-700">${inc.toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right text-rose-700">${exp.toLocaleString()}</td>
+        </tr>
+        <tr class="bg-indigo-50 font-bold print-total-row">
+          <td colspan="3" class="p-1.5 border border-slate-300 text-right text-indigo-800">NET BALANCE</td>
+          <td colspan="2" class="p-1.5 border border-slate-300 text-right text-indigo-800">${(inc - exp).toLocaleString()} MMK</td>
+        </tr>
+      `;
+    }
+
+    function renderYearly() {
+      const yr = String(document.getElementById('yearPicker').value);
+      const u = document.getElementById('userFilter').value;
+      document.getElementById('yearlySubtitle').textContent = `Year: ${yr} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
+      const incM = Array(12).fill(0), expM = Array(12).fill(0);
+      expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)).forEach(x => {
+        const idx = Number(x.tx_date.slice(5, 7)) - 1;
+        if (x.type === 'income') incM[idx] += Number(x.amount);
+        else expM[idx] += Number(x.amount);
+      });
+      if (yChart) yChart.destroy();
+      yChart = new Chart(document.getElementById('yearlyChart'), {
+        type: 'bar',
+        data: {
+          labels: ['J','F','M','A','M','J','J','A','S','O','N','D'],
+          datasets: [
+            { label: 'Income', data: incM, backgroundColor: '#10b981' },
+            { label: 'Expense', data: expM, backgroundColor: '#f43f5e' }
+          ]
+        }
+      });
+      const tInc = incM.reduce((a,b)=>a+b,0), tExp = expM.reduce((a,b)=>a+b,0);
+      document.getElementById('yearlyStats').innerHTML = `
+        <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100"><div class="text-[10px] text-slate-500">Total Income</div><div class="font-bold text-emerald-700">${tInc.toLocaleString()}</div></div>
+        <div class="p-2.5 bg-rose-50 rounded-xl border border-rose-100"><div class="text-[10px] text-slate-500">Total Expense</div><div class="font-bold text-rose-700">${tExp.toLocaleString()}</div></div>
+        <div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100"><div class="text-[10px] text-slate-500">Net Balance</div><div class="font-bold text-indigo-700">${(tInc-tExp).toLocaleString()}</div></div>
+      `;
+      document.getElementById('yearlyTableBody').innerHTML = monthsName.map((mn, i) => `
+        <tr class="${(incM[i]===0 && expM[i]===0) ? 'text-slate-300' : ''}">
+          <td class="p-1.5 border border-slate-300 text-center">${i + 1}</td>
+          <td class="p-1.5 border border-slate-300 font-medium">${mn} ${yr}</td>
+          <td class="p-1.5 border border-slate-300 text-right">${incM[i].toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right">${expM[i].toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right font-semibold">${(incM[i]-expM[i]).toLocaleString()}</td>
+        </tr>
+      `).join('');
+      document.getElementById('yearlyTableFoot').innerHTML = `
+        <tr class="bg-slate-100 font-bold print-total-row">
+          <td colspan="2" class="p-1.5 border border-slate-300 text-right">YEARLY TOTAL</td>
+          <td class="p-1.5 border border-slate-300 text-right text-emerald-700">${tInc.toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right text-rose-700">${tExp.toLocaleString()}</td>
+          <td class="p-1.5 border border-slate-300 text-right text-indigo-800">${(tInc - tExp).toLocaleString()}</td>
+        </tr>
+      `;
+    }
+
+    function renderRules() {
+      document.getElementById('rulesList').innerHTML = rules.map((r, i) => `
+        <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
+          <span class="truncate pr-2">${i + 1}. <b>${r.keyword}</b> → ${r.category}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="startEditRule('${r.id}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">Edit</button>
+            <button onclick="deleteRule('${r.id}')" class="text-rose-500 font-bold px-1">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() { renderHome(); renderMonthly(); renderYearly(); renderRules(); }
+
+    function exportMonthlyExcel() {
+      const m = document.getElementById('homeMonth').value;
+      const u = document.getElementById('userFilter').value;
+      const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
+      const data = sortAscByDate(getFilteredMonthData());
+      const inc = data.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+      const exp = data.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+      const map = {};
+      data.filter(x => x.type === 'expense').forEach(x => map[x.category] = (map[x.category] || 0) + Number(x.amount));
+
+      const wb = XLSX.utils.book_new();
+      const summaryRows = [
+        ['MONTHLY FINANCIAL STATEMENT', m],
+        ['User Filter', userLabel],
+        [],
+        ['SUMMARY', 'Amount (MMK)'],
+        ['Total Income (+)', inc],
+        ['Total Expense (-)', exp],
+        ['Net Balance', inc - exp],
+        [],
+        ['Sr.', 'Expense Category', 'Amount (MMK)'],
+        ...Object.entries(map).map(([cat, amt], idx) => [idx + 1, cat, amt]),
+        ['', 'TOTAL EXPENSE', exp]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), 'Summary');
+
+      const txRows = [
+        ['Sr.', 'Date', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
+        ...data.map((x, idx) => [
+          idx + 1,
+          x.tx_date,
+          x.note,
+          x.category,
+          x.payment_method,
+          getUserDisplayName(x.entered_by),
+          x.type === 'income' ? Number(x.amount) : 0,
+          x.type === 'expense' ? Number(x.amount) : 0
+        ]),
+        [],
+        ['', '', 'TOTAL', '', '', '', inc, exp],
+        ['', '', 'NET BALANCE', '', '', '', inc - exp, '']
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(txRows), 'Transactions');
+
+      const suffix = u === 'ALL' ? 'All' : getUserDisplayName(u);
+      XLSX.writeFile(wb, `Monthly_Statement_${m}_${suffix}.xlsx`);
+    }
+
+    function exportYearlyExcel() {
+      const yr = String(document.getElementById('yearPicker').value);
+      const u = document.getElementById('userFilter').value;
+      const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
+      const incM = Array(12).fill(0), expM = Array(12).fill(0);
+      const yrData = sortAscByDate(expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)));
+      yrData.forEach(x => {
+        const idx = Number(x.tx_date.slice(5, 7)) - 1;
+        if (x.type === 'income') incM[idx] += Number(x.amount);
+        else expM[idx] += Number(x.amount);
+      });
+      const tInc = incM.reduce((a,b)=>a+b,0), tExp = expM.reduce((a,b)=>a+b,0);
+
+      const wb = XLSX.utils.book_new();
+      const yrRows = [
+        ['YEARLY FINANCIAL STATEMENT', yr],
+        ['User Filter', userLabel],
+        [],
+        ['Sr.', 'Month', 'Income (+)', 'Expense (-)', 'Net Balance'],
+        ...monthsName.map((mn, i) => [i + 1, `${mn} ${yr}`, incM[i], expM[i], incM[i] - expM[i]]),
+        [],
+        ['', 'YEARLY TOTAL', tInc, tExp, tInc - tExp]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(yrRows), 'Yearly Summary');
+
+      const allTxRows = [
+        ['Sr.', 'Date', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
+        ...yrData.map((x, idx) => [
+          idx + 1,
+          x.tx_date,
+          x.note,
+          x.category,
+          x.payment_method,
+          getUserDisplayName(x.entered_by),
+          x.type === 'income' ? Number(x.amount) : 0,
+          x.type === 'expense' ? Number(x.amount) : 0
+        ]),
+        [],
+        ['', '', 'TOTAL', '', '', '', tInc, tExp],
+        ['', '', 'NET BALANCE', '', '', '', tInc - tExp, '']
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(allTxRows), 'All Transactions');
+
+      const suffix = u === 'ALL' ? 'All' : getUserDisplayName(u);
+      XLSX.writeFile(wb, `Yearly_Statement_${yr}_${suffix}.xlsx`);
+    }
+
+    function switchTab(t) {
+      ['home','add','monthly','yearly','settings'].forEach(k => {
+        document.getElementById('tab-'+k).classList.toggle('hidden', k !== t);
+        const nav = document.getElementById('nav-'+k);
+        if (nav) nav.className = `flex flex-col items-center text-[10px] ${k === t ? 'text-indigo-600 font-bold' : 'text-slate-500'}`;
+      });
+      if (t === 'monthly') renderMonthly();
+      if (t === 'yearly') renderYearly();
+    }
+
+    applyLang();
+  </script>
+</body>
+</html>
