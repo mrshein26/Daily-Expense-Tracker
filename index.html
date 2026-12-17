@@ -57,6 +57,8 @@
       body { background: white !important; padding: 0 !important; color: #0f172a !important; font-size: 10px !important; }
       #mainApp { max-width: 100% !important; margin: 0 !important; }
       .print-card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .print-section-box { border: none !important; padding: 0 !important; margin-bottom: 10px !important; background: transparent !important; }
+      .print-section-body { display: block !important; }
       .print-table { display: table !important; width: 100%; border-collapse: collapse; font-size: 9.5px; }
       .print-table thead { display: table-header-group; }
       .print-table tfoot { display: table-row-group; }
@@ -67,8 +69,8 @@
       #sec-m-chart, #sec-m-cards, #sec-m-cat { page-break-inside: avoid !important; break-inside: avoid !important; }
       
       /* Monthly Doughnut Chart */
-      #monthlyChart { max-height: 150px !important; max-width: 150px !important; margin: 0 auto !important; }
-      /* Yearly Bar Chart (ကျယ်ကျယ်ပြန်ချဲ့ရန်) */
+      #monthlyChart { max-height: 220px !important; max-width: 260px !important; margin: 0 auto !important; }
+      /* Yearly Bar Chart */
       #yearlyChart { max-height: 210px !important; max-width: 100% !important; width: 100% !important; margin: 0 auto !important; }
       
       .print-hide { display: none !important; }
@@ -110,15 +112,16 @@
   <!-- MAIN APP -->
   <div id="mainApp" class="hidden max-w-md mx-auto min-h-screen">
     <!-- Top Header -->
-    <header class="bg-white sticky top-0 z-20 px-4 py-3 border-b border-slate-100 flex items-center justify-between no-print">
-      <div>
-        <h2 class="font-bold text-slate-900 text-base" data-i18n="appTitle">Family Expense Tracker</h2>
+    <header class="bg-white sticky top-0 z-20 px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 no-print">
+      <div class="min-w-0">
+        <h2 class="font-bold text-slate-900 text-sm truncate" data-i18n="appTitle">Family Expense Tracker</h2>
         <p class="text-[11px] text-slate-500">👤 <span id="currentUserLabel"></span> <span id="syncDot" class="ml-1 inline-block w-2 h-2 rounded-full bg-emerald-400" title="Synced"></span></p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <select id="bookSelector" onchange="changeBook(this.value)" class="text-[11px] font-semibold px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 outline-none"></select>
         <button onclick="manualRefresh()" class="text-xs font-semibold px-2 py-1 rounded-full bg-slate-100 text-slate-600" title="Refresh">↻</button>
-        <button onclick="toggleLang()" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnApp">EN</button>
-        <button onclick="logout()" class="text-xs text-rose-600 font-medium px-2 py-1" data-i18n="logout">Logout</button>
+        <button onclick="toggleLang()" class="text-[11px] font-semibold px-2 py-1 rounded-full bg-slate-100 text-slate-700" id="langBtnApp">EN</button>
+        <button onclick="logout()" class="text-[11px] text-rose-600 font-medium px-1.5 py-1" data-i18n="logout">Logout</button>
       </div>
     </header>
 
@@ -126,7 +129,7 @@
     <main id="tab-home" class="p-4 space-y-4">
       <div class="bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-3xl p-5 shadow-md">
         <div class="flex justify-between items-center mb-1">
-          <span class="text-xs opacity-80" data-i18n="netBalance">Net Balance</span>
+          <span class="text-xs opacity-80"><span data-i18n="netBalance">Net Balance</span> • <b id="homeBookBadge">Family</b></span>
           <input id="homeMonth" type="month" onchange="renderAll()" class="text-xs bg-white/20 text-white rounded-lg px-2 py-1 outline-none" />
         </div>
         <div class="text-2xl font-bold mb-4"><span id="netBal">0</span> <span class="text-xs font-normal opacity-80">MMK</span></div>
@@ -184,6 +187,10 @@
           <input type="hidden" id="editId" value="" />
           <input type="hidden" id="txType" value="expense" />
           <div>
+            <label class="text-xs text-slate-600">Book / Ledger</label>
+            <select id="txBook" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white"></select>
+          </div>
+          <div>
             <label class="text-xs text-slate-600" data-i18n="amount">Amount (MMK)</label>
             <input id="txAmount" type="number" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
           </div>
@@ -220,7 +227,7 @@
 
     <!-- TAB: MONTHLY -->
     <main id="tab-monthly" class="p-4 hidden space-y-4">
-      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4 print-card">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3 print-card">
         <div class="flex justify-between items-start gap-2">
           <div>
             <h3 class="font-bold text-slate-900" data-i18n="monthlyTitle">Monthly Statement</h3>
@@ -235,19 +242,36 @@
           </div>
         </div>
 
-        <!-- Selective Print Checkboxes -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 no-print">
-          <div class="text-[10px] font-bold text-slate-500 mb-1.5">🖨 Select sections to include in Print / PDF:</div>
-          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
-            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintChart" checked /> Chart</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCards" checked /> Summary Cards</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCat" checked /> Category Summary</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintTable" checked /> Detailed Table</label>
+        <!-- Collapsible: Print / PDF Options -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden no-print">
+          <button type="button" onclick="toggleSection('secBodyPrint', 'arrowPrint')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left">
+            <div>
+              <div class="text-xs font-bold text-slate-700">🖨 Print / PDF Options</div>
+              <div class="text-[10px] text-slate-400">Expand to select print areas</div>
+            </div>
+            <span id="arrowPrint" class="text-[10px] text-slate-500">▶</span>
+          </button>
+          <div id="secBodyPrint" class="hidden px-3.5 pb-3 pt-1 border-t border-slate-200/70">
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintChart" checked /> Chart</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCards" checked /> Summary Cards</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintCat" checked /> Category Summary</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" id="chkPrintTable" checked /> Detailed Table</label>
+            </div>
           </div>
         </div>
 
-        <div id="sec-m-chart">
-          <canvas id="monthlyChart" class="max-h-52"></canvas>
+        <!-- Collapsible: Monthly Chart -->
+        <div id="sec-m-chart" class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+          <button type="button" onclick="toggleSection('secBodyMChart', 'arrowMChart')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
+            <span class="text-xs font-bold text-slate-800">📊 Monthly Chart</span>
+            <span id="arrowMChart" class="text-[10px] text-slate-500">▼</span>
+          </button>
+          <div id="secBodyMChart" class="px-3 pb-3 print-section-body">
+            <div class="max-w-[300px] mx-auto">
+              <canvas id="monthlyChart"></canvas>
+            </div>
+          </div>
         </div>
 
         <!-- Summary Cards -->
@@ -257,29 +281,41 @@
           <div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100"><div class="text-[10px] text-slate-500">Net Balance</div><div class="font-bold text-indigo-700" id="mBal">0</div></div>
         </div>
 
-        <!-- Category Summary -->
-        <div id="sec-m-cat">
-          <h4 class="text-xs font-bold text-slate-700 mb-2">Expense Summary by Category</h4>
-          <div id="monthlyBreakdown" class="space-y-1.5 text-xs"></div>
+        <!-- Collapsible: Category Summary -->
+        <div id="sec-m-cat" class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+          <button type="button" onclick="toggleSection('secBodyMCat', 'arrowMCat')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
+            <span class="text-xs font-bold text-slate-800">📁 Category Summary</span>
+            <span id="arrowMCat" class="text-[10px] text-slate-500">▶</span>
+          </button>
+          <div id="secBodyMCat" class="hidden px-3 pb-3 print-section-body">
+            <h4 class="hidden print:block text-xs font-bold text-slate-700 mb-2">Expense Summary by Category</h4>
+            <div id="monthlyBreakdown" class="space-y-1.5 text-xs"></div>
+          </div>
         </div>
 
-        <!-- Detailed Statement Table -->
-        <div id="sec-m-table">
-          <h4 class="text-xs font-bold text-slate-700 mb-2">Detailed Statement (Accounting Format)</h4>
-          <div class="overflow-x-auto">
-            <table class="w-full text-[10px] border-collapse print-table">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700">
-                  <th class="p-1.5 border border-slate-300 text-center w-7">Sr.</th>
-                  <th class="p-1.5 border border-slate-300 text-left">Date</th>
-                  <th class="p-1.5 border border-slate-300 text-left">Description / User</th>
-                  <th class="p-1.5 border border-slate-300 text-right text-emerald-700">Income (+)</th>
-                  <th class="p-1.5 border border-slate-300 text-right text-rose-700">Expense (-)</th>
-                </tr>
-              </thead>
-              <tbody id="monthlyTableBody"></tbody>
-              <tfoot id="monthlyTableFoot"></tfoot>
-            </table>
+        <!-- Collapsible: Detailed Statement Table -->
+        <div id="sec-m-table" class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+          <button type="button" onclick="toggleSection('secBodyMTable', 'arrowMTable')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
+            <span class="text-xs font-bold text-slate-800">📋 Detailed Statement (Accounting Format)</span>
+            <span id="arrowMTable" class="text-[10px] text-slate-500">▶</span>
+          </button>
+          <div id="secBodyMTable" class="hidden px-3 pb-3 print-section-body">
+            <h4 class="hidden print:block text-xs font-bold text-slate-700 mb-2">Detailed Statement (Accounting Format)</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[10px] border-collapse print-table">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700">
+                    <th class="p-1.5 border border-slate-300 text-center w-7">Sr.</th>
+                    <th class="p-1.5 border border-slate-300 text-left">Date</th>
+                    <th class="p-1.5 border border-slate-300 text-left">Description / User</th>
+                    <th class="p-1.5 border border-slate-300 text-right text-emerald-700">Income (+)</th>
+                    <th class="p-1.5 border border-slate-300 text-right text-rose-700">Expense (-)</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyTableBody"></tbody>
+                <tfoot id="monthlyTableFoot"></tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -287,7 +323,7 @@
 
     <!-- TAB: YEARLY -->
     <main id="tab-yearly" class="p-4 hidden space-y-4">
-      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4 print-card">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3 print-card">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 class="font-bold text-slate-900" data-i18n="yearlyTitle">Yearly Summary</h3>
@@ -303,34 +339,59 @@
           </div>
         </div>
 
-        <canvas id="yearlyChart" class="max-h-52"></canvas>
+        <!-- Collapsible: Yearly Chart -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+          <button type="button" onclick="toggleSection('secBodyYChart', 'arrowYChart')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
+            <span class="text-xs font-bold text-slate-800">📈 Yearly Chart</span>
+            <span id="arrowYChart" class="text-[10px] text-slate-500">▼</span>
+          </button>
+          <div id="secBodyYChart" class="px-3 pb-3 print-section-body">
+            <canvas id="yearlyChart" class="max-h-52"></canvas>
+          </div>
+        </div>
 
         <div id="yearlyStats" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
 
-        <!-- Month-by-Month Statement Table -->
-        <div>
-          <h4 class="text-xs font-bold text-slate-700 mb-2">Monthly Summary Table</h4>
-          <div class="overflow-x-auto">
-            <table class="w-full text-[10px] border-collapse print-table">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700">
-                  <th class="p-1.5 border border-slate-300 text-center w-7">Sr.</th>
-                  <th class="p-1.5 border border-slate-300 text-left">Month</th>
-                  <th class="p-1.5 border border-slate-300 text-right text-emerald-700">Income (+)</th>
-                  <th class="p-1.5 border border-slate-300 text-right text-rose-700">Expense (-)</th>
-                  <th class="p-1.5 border border-slate-300 text-right">Net Balance</th>
-                </tr>
-              </thead>
-              <tbody id="yearlyTableBody"></tbody>
-              <tfoot id="yearlyTableFoot"></tfoot>
-            </table>
+        <!-- Collapsible: Month-by-Month Statement Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden print-section-box">
+          <button type="button" onclick="toggleSection('secBodyYTable', 'arrowYTable')" class="w-full px-3.5 py-2.5 flex justify-between items-center text-left no-print">
+            <span class="text-xs font-bold text-slate-800">📅 Monthly Summary Table</span>
+            <span id="arrowYTable" class="text-[10px] text-slate-500">▼</span>
+          </button>
+          <div id="secBodyYTable" class="px-3 pb-3 print-section-body">
+            <div class="overflow-x-auto">
+              <table class="w-full text-[10px] border-collapse print-table">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700">
+                    <th class="p-1.5 border border-slate-300 text-center w-7">Sr.</th>
+                    <th class="p-1.5 border border-slate-300 text-left">Month</th>
+                    <th class="p-1.5 border border-slate-300 text-right text-emerald-700">Income (+)</th>
+                    <th class="p-1.5 border border-slate-300 text-right text-rose-700">Expense (-)</th>
+                    <th class="p-1.5 border border-slate-300 text-right">Net Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="yearlyTableBody"></tbody>
+                <tfoot id="yearlyTableFoot"></tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </div>
     </main>
 
-    <!-- TAB: SETTINGS / RULES -->
+    <!-- TAB: SETTINGS / RULES / BOOKS -->
     <main id="tab-settings" class="p-4 hidden space-y-4">
+      <!-- Manage Books / Ledgers -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <h3 class="font-bold text-slate-900 text-sm">📒 Books / Separate Ledgers</h3>
+        <form onsubmit="addBook(event)" class="flex gap-2">
+          <input id="newBookName" type="text" placeholder="e.g. Farm, Business, Personal" required class="flex-1 px-3 py-2 border rounded-xl text-xs" />
+          <button type="submit" class="px-3 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl shrink-0">+ Add</button>
+        </form>
+        <div id="booksList" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <!-- Auto-Categorize Rules -->
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
         <div class="flex justify-between items-center">
           <h3 class="font-bold text-slate-900 text-sm" data-i18n="rulesTitle">Auto-Categorize Rules</h3>
@@ -344,6 +405,7 @@
         </form>
         <div id="rulesList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto"></div>
       </div>
+
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
         <button onclick="openConfigModal()" class="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-xl text-xs">⚙️ Edit Supabase URL & Key</button>
       </div>
@@ -388,6 +450,10 @@
     const monthsName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const baseUsers = ['sheinmon777', 'suthaeaye777', 'chuetsthar'];
 
+    // Multi-Book state
+    let books = JSON.parse(localStorage.getItem('app_books') || '["Family","Farm","Personal"]');
+    let currentBook = localStorage.getItem('current_book') || 'Family';
+
     const expenseCategories = [
       'Kitchen & Groceries',
       'Food & Dining',
@@ -402,7 +468,7 @@
       'Education',
       'Gifts & Donations',
       'Health',
-      'Other Expense',
+      'Other Expense'
     ];
     const incomeCategories = ['Salary', 'Other Income'];
     const allCategories = [...expenseCategories, ...incomeCategories];
@@ -476,11 +542,87 @@
       { keyword: 'bonus', category: 'Other Income' },
       { keyword: 'sell', category: 'Other Income' },
       { keyword: 'parents', category: 'Parents Support' },
+      { keyword: 'mom', category: 'Parents Support' },
+      { keyword: 'dad', category: 'Parents Support' },
+      { keyword: 'မိဘ', category: 'Parents Support' },
       { keyword: 'hosting', category: 'Entertainment & Hosting' },
       { keyword: 'guest', category: 'Entertainment & Hosting' },
       { keyword: 'ဧည့်ခံ', category: 'Entertainment & Hosting' },
-      { keyword: 'ဧည့်သည်', category: 'Entertainment & Hosting' },
+      { keyword: 'ဧည့်သည်', category: 'Entertainment & Hosting' }
     ];
+
+    function toggleSection(bodyId, arrowId) {
+      const body = document.getElementById(bodyId);
+      const arrow = document.getElementById(arrowId);
+      if (!body) return;
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !isHidden);
+      if (arrow) arrow.textContent = isHidden ? '▼' : '▶';
+    }
+
+    function getItemBook(item) {
+      return item.book || 'Family';
+    }
+
+    function populateBookSelectors() {
+      const extraBooks = expenses.map(getItemBook);
+      const merged = [...new Set([...books, ...extraBooks])];
+      books = merged;
+      if (!books.includes(currentBook)) currentBook = books[0] || 'Family';
+
+      const sel = document.getElementById('bookSelector');
+      if (sel) sel.innerHTML = books.map(b => `<option value="${b}">Book: ${b}</option>`).join('');
+      if (sel) sel.value = currentBook;
+
+      const txSel = document.getElementById('txBook');
+      if (txSel) txSel.innerHTML = books.map(b => `<option value="${b}">${b}</option>`).join('');
+      if (txSel) txSel.value = currentBook;
+
+      const badge = document.getElementById('homeBookBadge');
+      if (badge) badge.textContent = currentBook;
+
+      const listEl = document.getElementById('booksList');
+      if (listEl) {
+        listEl.innerHTML = books.map(b => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${b === currentBook ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+            <button type="button" onclick="changeBook('${b}')" class="font-medium">${b}</button>
+            ${b !== 'Family' ? `<button type="button" onclick="removeBook('${b}')" class="opacity-70 hover:opacity-100">×</button>` : ''}
+          </span>
+        `).join('');
+      }
+    }
+
+    function changeBook(b) {
+      currentBook = b;
+      localStorage.setItem('current_book', b);
+      populateBookSelectors();
+      openDates = {};
+      renderAll();
+    }
+
+    function addBook(e) {
+      e.preventDefault();
+      const input = document.getElementById('newBookName');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!books.includes(name)) {
+        books.push(name);
+        localStorage.setItem('app_books', JSON.stringify(books));
+      }
+      input.value = '';
+      changeBook(name);
+    }
+
+    function removeBook(name) {
+      if (name === 'Family') return;
+      if (!confirm(`Remove "${name}" from book list? (Existing database rows remain safe)`)) return;
+      books = books.filter(b => b !== name);
+      localStorage.setItem('app_books', JSON.stringify(books));
+      if (currentBook === name) currentBook = 'Family';
+      localStorage.setItem('current_book', currentBook);
+      populateBookSelectors();
+      renderAll();
+    }
 
     function populateRuleCategories() {
       const el = document.getElementById('ruleCat');
@@ -515,7 +657,7 @@
       mm: {
         appTitle: 'မိသားစု ဝင်ငွေ/ထွက်ငွေ', loginSub: 'User ID နှင့် Password ဖြင့် ဝင်ရောက်ပါ',
         userId: 'User ID / Email', password: 'Password', loginBtn: 'Login ဝင်မည်', logout: 'ထွက်မည်',
-        netBalance: 'လက်ကျန်ငွေ (Net Balance)', income: 'ဝင်ငွေ ↑', expense: 'ထွက်ငွေ ↓',
+        netBalance: 'လက်ကျန်ငွေ', income: 'ဝင်ငွေ ↑', expense: 'ထွက်ငွေ ↓',
         addEntry: 'စာရင်းအသစ် သွင်းမည်', editEntry: 'စာရင်း ပြင်ဆင်မည်',
         quickParseLabel: '⚡ Smart Quick Text (ဥပမာ: ကော်ဖီ 3500 kpay)',
         amount: 'ငွေပမာဏ (MMK)', note: 'အကြောင်းအရာ / Note', category: 'အမျိုးအစား',
@@ -625,12 +767,14 @@
 
       populateRuleCategories();
       populateTxCategories('expense');
+      populateBookSelectors();
 
       try {
         const cExp = localStorage.getItem('cache_expenses');
         const cRules = localStorage.getItem('cache_rules');
         if (cExp) expenses = JSON.parse(cExp);
         if (cRules) rules = JSON.parse(cRules);
+        populateBookSelectors();
         updateUsersDropdown();
         renderAll();
       } catch (e) {}
@@ -668,6 +812,7 @@
         rules = ruleRes.data;
         localStorage.setItem('cache_rules', JSON.stringify(rules));
       }
+      populateBookSelectors();
       updateUsersDropdown();
       renderAll();
       setSyncStatus(false);
@@ -719,6 +864,7 @@
 
     function openAddTab() {
       cancelEdit(false);
+      document.getElementById('txBook').value = currentBook;
       switchTab('add');
     }
 
@@ -726,6 +872,7 @@
       const item = expenses.find(x => String(x.id) === String(id));
       if (!item) return;
       document.getElementById('editId').value = item.id;
+      document.getElementById('txBook').value = getItemBook(item);
       setType(item.type, item.category);
       document.getElementById('txAmount').value = item.amount;
       document.getElementById('txNote').value = item.note;
@@ -743,6 +890,7 @@
       document.getElementById('txNote').value = '';
       document.getElementById('quickText').value = '';
       document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('txBook').value = currentBook;
       setType('expense');
       document.getElementById('cancelEditBtn').classList.add('hidden');
       document.getElementById('formTitle').textContent = dict[lang].addEntry;
@@ -781,7 +929,8 @@
     async function saveTx(e) {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
-      const row = {
+      const chosenBook = document.getElementById('txBook').value || currentBook;
+      const baseRow = {
         tx_date: document.getElementById('txDate').value,
         type: document.getElementById('txType').value,
         amount: Number(document.getElementById('txAmount').value),
@@ -790,33 +939,40 @@
         payment_method: document.getElementById('txPay').value,
         entered_by: currentUser
       };
-      openDates[row.tx_date] = true;
+      const rowWithBook = { ...baseRow, book: chosenBook };
+      openDates[baseRow.tx_date] = true;
 
       setSyncStatus(true);
       if (editId) {
         const idx = expenses.findIndex(x => String(x.id) === String(editId));
-        if (idx !== -1) expenses[idx] = { ...expenses[idx], ...row };
+        if (idx !== -1) expenses[idx] = { ...expenses[idx], ...rowWithBook };
         localStorage.setItem('cache_expenses', JSON.stringify(expenses));
         cancelEdit(true);
         renderAll();
 
-        const { error } = await sb.from('expenses').update(row).eq('id', editId);
+        let { error } = await sb.from('expenses').update(rowWithBook).eq('id', editId);
+        if (error && String(error.message).toLowerCase().includes('book')) {
+          ({ error } = await sb.from('expenses').update(baseRow).eq('id', editId));
+        }
         if (error) { alert(error.message); await loadData(); }
       } else {
         const tempId = 'temp_' + Date.now();
-        expenses.unshift({ id: tempId, ...row, created_at: new Date().toISOString() });
+        expenses.unshift({ id: tempId, ...rowWithBook, created_at: new Date().toISOString() });
         localStorage.setItem('cache_expenses', JSON.stringify(expenses));
         cancelEdit(true);
         renderAll();
 
-        const { data, error } = await sb.from('expenses').insert([row]).select();
+        let { data, error } = await sb.from('expenses').insert([rowWithBook]).select();
+        if (error && String(error.message).toLowerCase().includes('book')) {
+          ({ data, error } = await sb.from('expenses').insert([baseRow]).select());
+        }
         if (error) {
           alert(error.message);
           expenses = expenses.filter(x => x.id !== tempId);
           renderAll();
         } else if (data && data[0]) {
           const i = expenses.findIndex(x => x.id === tempId);
-          if (i !== -1) expenses[i] = data[0];
+          if (i !== -1) expenses[i] = { ...data[0], book: data[0].book || chosenBook };
           localStorage.setItem('cache_expenses', JSON.stringify(expenses));
         }
       }
@@ -891,7 +1047,11 @@
     function getFilteredMonthData() {
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
-      return expenses.filter(x => x.tx_date.startsWith(m) && (u === 'ALL' || x.entered_by === u));
+      return expenses.filter(x =>
+        x.tx_date.startsWith(m) &&
+        getItemBook(x) === currentBook &&
+        (u === 'ALL' || x.entered_by === u)
+      );
     }
 
     function sortAscByDate(arr) {
@@ -926,7 +1086,7 @@
         (x.note.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))
       );
       if (!filtered.length) {
-        document.getElementById('txList').innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No records</p>`;
+        document.getElementById('txList').innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No records in ${currentBook}</p>`;
         return;
       }
 
@@ -988,7 +1148,7 @@
     function renderMonthly() {
       const m = document.getElementById('homeMonth').value;
       const u = document.getElementById('userFilter').value;
-      document.getElementById('monthlySubtitle').textContent = `Month: ${m} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
+      document.getElementById('monthlySubtitle').textContent = `Book: ${currentBook} • Month: ${m} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
       const allData = sortAscByDate(getFilteredMonthData());
       const inc = allData.filter(x => x.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
       const exp = allData.filter(x => x.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
@@ -1003,7 +1163,23 @@
       if (mChart) mChart.destroy();
       mChart = new Chart(document.getElementById('monthlyChart'), {
         type: 'doughnut',
-        data: { labels, datasets: [{ data: values, backgroundColor: ['#6366f1','#f43f5e','#10b981','#f59e0b','#06b6d4','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16','#64748b','#a855f7'] }] }
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: ['#6366f1','#f43f5e','#10b981','#f59e0b','#06b6d4','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16','#64748b','#a855f7','#0ea5e9','#d946ef']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, padding: 8, font: { size: 10 } }
+            }
+          }
+        }
       });
       document.getElementById('monthlyBreakdown').innerHTML = labels.map((l, i) =>
         `<div class="flex justify-between p-2 bg-slate-50 rounded-lg"><span>${i + 1}. ${l}</span><span class="font-semibold">${values[i].toLocaleString()} MMK</span></div>`
@@ -1035,9 +1211,13 @@
     function renderYearly() {
       const yr = String(document.getElementById('yearPicker').value);
       const u = document.getElementById('userFilter').value;
-      document.getElementById('yearlySubtitle').textContent = `Year: ${yr} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
+      document.getElementById('yearlySubtitle').textContent = `Book: ${currentBook} • Year: ${yr} • User: ${u === 'ALL' ? 'All Users' : getUserDisplayName(u)}`;
       const incM = Array(12).fill(0), expM = Array(12).fill(0);
-      expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)).forEach(x => {
+      expenses.filter(x =>
+        x.tx_date.startsWith(yr) &&
+        getItemBook(x) === currentBook &&
+        (u === 'ALL' || x.entered_by === u)
+      ).forEach(x => {
         const idx = Number(x.tx_date.slice(5, 7)) - 1;
         if (x.type === 'income') incM[idx] += Number(x.amount);
         else expM[idx] += Number(x.amount);
@@ -1105,6 +1285,7 @@
       const wb = XLSX.utils.book_new();
       const summaryRows = [
         ['MONTHLY FINANCIAL STATEMENT', m],
+        ['Book', currentBook],
         ['User Filter', userLabel],
         [],
         ['SUMMARY', 'Amount (MMK)'],
@@ -1119,10 +1300,11 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), 'Summary');
 
       const txRows = [
-        ['Sr.', 'Date', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
+        ['Sr.', 'Date', 'Book', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
         ...data.map((x, idx) => [
           idx + 1,
           x.tx_date,
+          getItemBook(x),
           x.note,
           x.category,
           x.payment_method,
@@ -1131,13 +1313,13 @@
           x.type === 'expense' ? Number(x.amount) : 0
         ]),
         [],
-        ['', '', 'TOTAL', '', '', '', inc, exp],
-        ['', '', 'NET BALANCE', '', '', '', inc - exp, '']
+        ['', '', '', 'TOTAL', '', '', '', inc, exp],
+        ['', '', '', 'NET BALANCE', '', '', '', inc - exp, '']
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(txRows), 'Transactions');
 
       const suffix = u === 'ALL' ? 'All' : getUserDisplayName(u);
-      XLSX.writeFile(wb, `Monthly_Statement_${m}_${suffix}.xlsx`);
+      XLSX.writeFile(wb, `Monthly_Statement_${currentBook}_${m}_${suffix}.xlsx`);
     }
 
     function exportYearlyExcel() {
@@ -1145,7 +1327,11 @@
       const u = document.getElementById('userFilter').value;
       const userLabel = u === 'ALL' ? 'All Users' : getUserDisplayName(u);
       const incM = Array(12).fill(0), expM = Array(12).fill(0);
-      const yrData = sortAscByDate(expenses.filter(x => x.tx_date.startsWith(yr) && (u === 'ALL' || x.entered_by === u)));
+      const yrData = sortAscByDate(expenses.filter(x =>
+        x.tx_date.startsWith(yr) &&
+        getItemBook(x) === currentBook &&
+        (u === 'ALL' || x.entered_by === u)
+      ));
       yrData.forEach(x => {
         const idx = Number(x.tx_date.slice(5, 7)) - 1;
         if (x.type === 'income') incM[idx] += Number(x.amount);
@@ -1156,6 +1342,7 @@
       const wb = XLSX.utils.book_new();
       const yrRows = [
         ['YEARLY FINANCIAL STATEMENT', yr],
+        ['Book', currentBook],
         ['User Filter', userLabel],
         [],
         ['Sr.', 'Month', 'Income (+)', 'Expense (-)', 'Net Balance'],
@@ -1166,10 +1353,11 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(yrRows), 'Yearly Summary');
 
       const allTxRows = [
-        ['Sr.', 'Date', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
+        ['Sr.', 'Date', 'Book', 'Description / Note', 'Category', 'Payment Method', 'User', 'Income (+)', 'Expense (-)'],
         ...yrData.map((x, idx) => [
           idx + 1,
           x.tx_date,
+          getItemBook(x),
           x.note,
           x.category,
           x.payment_method,
@@ -1178,13 +1366,13 @@
           x.type === 'expense' ? Number(x.amount) : 0
         ]),
         [],
-        ['', '', 'TOTAL', '', '', '', tInc, tExp],
-        ['', '', 'NET BALANCE', '', '', '', tInc - tExp, '']
+        ['', '', '', 'TOTAL', '', '', '', tInc, tExp],
+        ['', '', '', 'NET BALANCE', '', '', '', tInc - tExp, '']
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(allTxRows), 'All Transactions');
 
       const suffix = u === 'ALL' ? 'All' : getUserDisplayName(u);
-      XLSX.writeFile(wb, `Yearly_Statement_${yr}_${suffix}.xlsx`);
+      XLSX.writeFile(wb, `Yearly_Statement_${currentBook}_${yr}_${suffix}.xlsx`);
     }
 
     function switchTab(t) {
